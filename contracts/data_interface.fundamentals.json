@@ -1,6 +1,6 @@
 {
   "interface_version": "1",
-  "package_commit": "f4396f5d8e4c65016a71c6db8c39bb8e72acb80a",
+  "package_commit": "4411ed07cc12fd88c4f75df7b8f228a1c9a58c21",
   "package_version": "1.16.0",
   "public_methods": [
     "describe_availability_policies",
@@ -13,6 +13,10 @@
     "get_fundamental_ratios",
     "get_fundamentals",
     "get_insider_transactions",
+    "get_kg_exposures_and_arrangements",
+    "get_kg_related_companies",
+    "get_kg_sector_exposure",
+    "get_kg_supply_chain_paths",
     "get_latest_quote",
     "get_latest_quotes",
     "get_latest_trade",

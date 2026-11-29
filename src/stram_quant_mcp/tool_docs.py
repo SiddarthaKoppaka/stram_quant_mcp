@@ -195,4 +195,49 @@ TOOL_DOCS: dict[str, ToolDocs] = {
         "one result per requested symbol in request order. Each result has status, reason, "
         "provenance and, only when fresh, bid and ask values.",
     ),
+    "quant_related_companies": ToolDocs(
+        "Read direct 1-hop related companies (customers, suppliers, competitors, partners, "
+        "investors) from STRAM's Neo4j Financial Knowledge Graph.",
+        "a question asks who supplies, buys from, competes with, partners with, or invests in "
+        "a company based on SEC filing disclosures.",
+        "multi-hop supply chain chains (use quant_kg_supply_chain_paths) or sector-level "
+        "category shocks (use quant_kg_sector_exposure).",
+        "symbol (1 uppercase ticker symbol).",
+        "own_filing_links and cross_filing_links with counterparty, relationship_type, "
+        "signed_weight, weight_basis, and SEC filing accession.",
+    ),
+    "quant_kg_supply_chain_paths": ToolDocs(
+        "Traverse 1-to-3 hop economic dependency paths in STRAM's Neo4j Financial Knowledge Graph.",
+        "tracing Tier-2 or Tier-3 upstream suppliers, downstream customers, partnerships, "
+        "strategic investments, or acquisitions.",
+        "single-hop competitor lists (use quant_related_companies) or financial obligations "
+        "(use quant_kg_exposures_and_arrangements).",
+        "symbol (1 uppercase ticker); optional max_hops (1-3, default 2); optional direction "
+        "(upstream, downstream, or both, default both).",
+        "ranked multi-hop paths with chain nodes, per-hop edge types, signed weights, and "
+        "citing SEC filing accessions.",
+    ),
+    "quant_kg_sector_exposure": ToolDocs(
+        "Query blast-radius and sector cohort exposure across STRAM's 12 shared "
+        ":ExperimentalCategory hubs.",
+        "identifying which filers are exposed to a sector category (for example Chip & "
+        "Semiconductor Manufacturers or Hyperscale Cloud Providers) or which categories a "
+        "company operates in or depends on.",
+        "bilateral company-to-company contracts (use quant_related_companies).",
+        "symbol (optional uppercase ticker) and/or category (optional category id or name "
+        "substring); provide at least one.",
+        "operates_in_categories, exposed_to_categories, and category_cohort with operator and "
+        "exposed filer ticker lists.",
+    ),
+    "quant_kg_exposures_and_arrangements": ToolDocs(
+        "Read Item 8 financial arrangements, debt facilities, guarantees, leases, PartySlot "
+        "concentrations, RPO/backlog, M&A, and litigation from STRAM's Neo4j Knowledge Graph.",
+        "inspecting disclosed financial obligations, credit facilities, customer/supplier "
+        "concentrations, or legal/M&A claims for a company.",
+        "reported XBRL income statement or balance sheet figures (use quant_get_fundamentals).",
+        "symbol (1 uppercase ticker); optional include_conditional (boolean, default false); "
+        "optional concept_id (uppercase ontology concept filter).",
+        "factual SEC filing claims with concept_id, assertion_status, claim_text, "
+        "financial_attributes, accession, doc_type, filing_date, and counter_party.",
+    ),
 }
