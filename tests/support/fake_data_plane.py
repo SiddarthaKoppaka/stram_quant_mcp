@@ -24,21 +24,6 @@ from stram_data.data_interface import (
     FundamentalsQuery,
     FundamentalsResult,
     FundamentalValue,
-    KgArrangementItem,
-    KgCategoryCohortRow,
-    KgCategoryExposureSummary,
-    KgExposuresAndArrangementsQuery,
-    KgExposuresAndArrangementsResult,
-    KgRelatedCompaniesQuery,
-    KgRelatedCompaniesResult,
-    KgRelatedCompanyLink,
-    KgSectorExposureQuery,
-    KgSectorExposureResult,
-    KgSectorExposureRow,
-    KgSupplyChainPath,
-    KgSupplyChainPathsQuery,
-    KgSupplyChainPathsResult,
-    KgSupplyChainStep,
     LatestQuote,
     MarketDataBatchQuery,
     MarketDataProvenance,
@@ -89,113 +74,6 @@ class _SyntheticQuoteDataInterface(DataInterface):
 
     def get_fundamental_ratios(self, query: FundamentalRatiosQuery) -> FundamentalRatiosResult:
         return _ratios(query.symbols, query.as_of or date(2026, 11, 15), query.groups)
-
-    def get_kg_related_companies(self, query: KgRelatedCompaniesQuery) -> KgRelatedCompaniesResult:
-        sym = query.symbol.upper()
-        link = KgRelatedCompanyLink(
-            counterparty="Taiwan Semiconductor Manufacturing",
-            ticker="TSM",
-            relationship_type="EXPERIMENT_SUPPLIES",
-            concept_id="SUPPLY_ARRANGEMENT",
-            signed_weight=0.5,
-            weight_basis="structural_default",
-            filer_ticker=sym,
-            accession="0001045810-26-000021",
-            direction="outbound",
-        )
-        return KgRelatedCompaniesResult(
-            symbol=sym,
-            source="neo4j_kg_v0_6_0",
-            own_filing_links=(link,),
-            cross_filing_links=(),
-            total_links=1,
-            basis="synthetic fixture",
-        )
-
-    def get_kg_supply_chain_paths(self, query: KgSupplyChainPathsQuery) -> KgSupplyChainPathsResult:
-        sym = query.symbol.upper()
-        path = KgSupplyChainPath(
-            hops=1,
-            chain=(sym, "TSM"),
-            steps=(
-                KgSupplyChainStep(
-                    edge="EXPERIMENT_SUPPLIES",
-                    concept="SUPPLY_ARRANGEMENT",
-                    weight=0.5,
-                    basis="structural_default",
-                    filer=sym,
-                    accession="0001045810-26-000021",
-                ),
-            ),
-        )
-        return KgSupplyChainPathsResult(
-            symbol=sym,
-            max_hops=query.max_hops,
-            direction=query.direction,
-            source="neo4j_kg_v0_6_0",
-            path_count=1,
-            paths=(path,),
-            basis="synthetic fixture",
-        )
-
-    def get_kg_sector_exposure(self, query: KgSectorExposureQuery) -> KgSectorExposureResult:
-        return KgSectorExposureResult(
-            symbol=query.symbol.upper() if query.symbol else None,
-            category=query.category,
-            source="neo4j_kg_v0_6_0",
-            operates_in_categories=(
-                KgCategoryExposureSummary(
-                    category_id="chip_manufacturers",
-                    category_name="Chip & Semiconductor Manufacturers",
-                    exposed_filer_count=1,
-                    exposed_filers=("CRWV",),
-                ),
-            ),
-            exposed_to_categories=(
-                KgSectorExposureRow(
-                    category_id="chip_manufacturers",
-                    category_name="Chip & Semiconductor Manufacturers",
-                    concept_id="SUPPLIER_CONCENTRATION_OBSERVATION",
-                    party_slot="Chip Manufacturers",
-                    weight=0.5,
-                    accession="0001769628-26-000018",
-                    operator_tickers=("NVDA", "AMD"),
-                ),
-            ),
-            category_cohort=(
-                KgCategoryCohortRow(
-                    category_id="chip_manufacturers",
-                    category_name="Chip & Semiconductor Manufacturers",
-                    operators=("NVDA", "AMD"),
-                    exposed_filers=("CRWV",),
-                ),
-            ),
-            basis="synthetic fixture",
-        )
-
-    def get_kg_exposures_and_arrangements(
-        self, query: KgExposuresAndArrangementsQuery
-    ) -> KgExposuresAndArrangementsResult:
-        return KgExposuresAndArrangementsResult(
-            symbol=query.symbol.upper(),
-            include_conditional=query.include_conditional,
-            concept_id=query.concept_id,
-            source="neo4j_kg_v0_6_0",
-            item_count=1,
-            items=(
-                KgArrangementItem(
-                    concept_id="DEBT_OR_CREDIT_FACILITY",
-                    assertion_status="factual",
-                    claim_text="DDTL credit facility",
-                    financial_attributes='{"principal": "$7.6B"}',
-                    accession="0001769628-26-000018",
-                    doc_type="10-K",
-                    filing_date="2026-03-02",
-                    counter_party="Blackstone",
-                ),
-            ),
-            basis="synthetic fixture",
-        )
 
 
 class FakeDataPlane(httpx.AsyncBaseTransport):

@@ -17,7 +17,7 @@ dependencies = [
   "opentelemetry-sdk>=1.45,<2",
   "pydantic>=2.10,<3",
   "PyJWT[crypto]>=2.10,<3",
-  "stram-data @ git+https://github.com/SiddarthaKoppaka/stram_data@4411ed07cc12fd88c4f75df7b8f228a1c9a58c21",
+  "stram-data @ git+https://github.com/SiddarthaKoppaka/stram_data@f4396f5d8e4c65016a71c6db8c39bb8e72acb80a",
 ]
 
 [project.scripts]
