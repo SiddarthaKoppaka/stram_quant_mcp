@@ -129,10 +129,6 @@ async def test_every_successful_envelope_round_trips_its_declared_output_model(
         "quant_get_latest_quotes": {"symbols": ["SPY"]},
         "quant_get_fundamentals": {"symbols": ["AAPL"]},
         "quant_get_fundamental_ratios": {"symbols": ["AAPL", "SPY"]},
-        "quant_related_companies": {"symbol": "NVDA"},
-        "quant_kg_supply_chain_paths": {"symbol": "NVDA", "max_hops": 2, "direction": "both"},
-        "quant_kg_sector_exposure": {"symbol": "NVDA"},
-        "quant_kg_exposures_and_arrangements": {"symbol": "CRWV"},
     }
     if tool == "quant_get_lineage":
         derived = await backend.call("quant_get_derived", examples["quant_get_derived"], "seed", 5)

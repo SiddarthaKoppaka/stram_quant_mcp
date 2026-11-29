@@ -38,10 +38,6 @@ def test_every_real_result_round_trips_through_its_output_contract(
         "quant_get_latest_quotes": {"symbols": ["SPY"]},
         "quant_get_fundamentals": {"symbols": ["AAPL"]},
         "quant_get_fundamental_ratios": {"symbols": ["AAPL", "SPY"]},
-        "quant_related_companies": {"symbol": "NVDA"},
-        "quant_kg_supply_chain_paths": {"symbol": "NVDA", "max_hops": 2, "direction": "both"},
-        "quant_kg_sector_exposure": {"symbol": "NVDA"},
-        "quant_kg_exposures_and_arrangements": {"symbol": "CRWV"},
         "quant_get_series": {
             "series_keys": ["SPY"],
             "kinds": ["market_bar"],

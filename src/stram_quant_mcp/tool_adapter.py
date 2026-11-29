@@ -15,10 +15,6 @@ from stram_data.data_interface import (
     DerivedResult,
     FundamentalRatiosQuery,
     FundamentalsQuery,
-    KgExposuresAndArrangementsQuery,
-    KgRelatedCompaniesQuery,
-    KgSectorExposureQuery,
-    KgSupplyChainPathsQuery,
     MarketDataBatchQuery,
     PanelColumn,
     PanelQuery,
@@ -50,10 +46,6 @@ from stram_quant_mcp.tool_models import (
     IndicatorsData,
     IndicatorSubjectsData,
     IndicatorSubjectsInput,
-    KgExposuresAndArrangementsInput,
-    KgRelatedCompaniesInput,
-    KgSectorExposureInput,
-    KgSupplyChainPathsInput,
     LatestQuotesData,
     LatestQuotesInput,
     LineageInput,
@@ -145,10 +137,6 @@ class QuantToolAdapter:
             "quant_get_latest_quotes": self._latest_quotes,
             "quant_get_fundamentals": self._fundamentals,
             "quant_get_fundamental_ratios": self._fundamental_ratios,
-            "quant_related_companies": self._kg_related_companies,
-            "quant_kg_supply_chain_paths": self._kg_supply_chain_paths,
-            "quant_kg_sector_exposure": self._kg_sector_exposure,
-            "quant_kg_exposures_and_arrangements": self._kg_exposures_and_arrangements,
         }
 
     async def _catalog(self, request: BaseModel, deadline: float) -> BaseModel:
@@ -242,42 +230,6 @@ class QuantToolAdapter:
                 "The Data Plane returned quote symbols that do not match the requested order."
             )
         return LatestQuotesData(quotes=quotes)
-
-    async def _kg_related_companies(self, request: BaseModel, deadline: float) -> BaseModel:
-        wanted = cast(KgRelatedCompaniesInput, request)
-        return await self._gateway.get_kg_related_companies(
-            KgRelatedCompaniesQuery(symbol=wanted.symbol),
-            deadline_seconds=deadline,
-        )
-
-    async def _kg_supply_chain_paths(self, request: BaseModel, deadline: float) -> BaseModel:
-        wanted = cast(KgSupplyChainPathsInput, request)
-        return await self._gateway.get_kg_supply_chain_paths(
-            KgSupplyChainPathsQuery(
-                symbol=wanted.symbol, max_hops=wanted.max_hops, direction=wanted.direction
-            ),
-            deadline_seconds=deadline,
-        )
-
-    async def _kg_sector_exposure(self, request: BaseModel, deadline: float) -> BaseModel:
-        wanted = cast(KgSectorExposureInput, request)
-        return await self._gateway.get_kg_sector_exposure(
-            KgSectorExposureQuery(symbol=wanted.symbol, category=wanted.category),
-            deadline_seconds=deadline,
-        )
-
-    async def _kg_exposures_and_arrangements(
-        self, request: BaseModel, deadline: float
-    ) -> BaseModel:
-        wanted = cast(KgExposuresAndArrangementsInput, request)
-        return await self._gateway.get_kg_exposures_and_arrangements(
-            KgExposuresAndArrangementsQuery(
-                symbol=wanted.symbol,
-                include_conditional=wanted.include_conditional,
-                concept_id=wanted.concept_id,
-            ),
-            deadline_seconds=deadline,
-        )
 
 
 def _panel_query(request: PanelInput) -> PanelQuery:
