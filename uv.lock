@@ -2620,7 +2620,7 @@ wheels = [
 [[package]]
 name = "stram-data"
 version = "1.16.0"
-source = { git = "https://github.com/SiddarthaKoppaka/stram_data?rev=f4396f5d8e4c65016a71c6db8c39bb8e72acb80a#f4396f5d8e4c65016a71c6db8c39bb8e72acb80a" }
+source = { git = "https://github.com/SiddarthaKoppaka/stram_data?rev=4411ed07cc12fd88c4f75df7b8f228a1c9a58c21#4411ed07cc12fd88c4f75df7b8f228a1c9a58c21" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "confluent-kafka" },
@@ -2675,7 +2675,7 @@ requires-dist = [
     { name = "opentelemetry-sdk", specifier = ">=1.45,<2" },
     { name = "pydantic", specifier = ">=2.10,<3" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10,<3" },
-    { name = "stram-data", git = "https://github.com/SiddarthaKoppaka/stram_data?rev=f4396f5d8e4c65016a71c6db8c39bb8e72acb80a" },
+    { name = "stram-data", git = "https://github.com/SiddarthaKoppaka/stram_data?rev=4411ed07cc12fd88c4f75df7b8f228a1c9a58c21" },
 ]
 
 [package.metadata.requires-dev]

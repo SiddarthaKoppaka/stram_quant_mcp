@@ -25,6 +25,14 @@ from stram_data.data_interface import (
     FundamentalsQuery,
     FundamentalsResult,
     IndicatorInfo,
+    KgExposuresAndArrangementsQuery,
+    KgExposuresAndArrangementsResult,
+    KgRelatedCompaniesQuery,
+    KgRelatedCompaniesResult,
+    KgSectorExposureQuery,
+    KgSectorExposureResult,
+    KgSupplyChainPathsQuery,
+    KgSupplyChainPathsResult,
     LatestQuote,
     LineageResult,
     MarketDataBatchQuery,
@@ -169,6 +177,34 @@ class DataGateway:
         """Read ratios worked out from reported financials (POST /v1/fundamentals/ratios)."""
         raw = await self._post("/v1/fundamentals/ratios", query, deadline_seconds)
         return _parse(_FUNDAMENTAL_RATIOS, raw)
+
+    async def get_kg_related_companies(
+        self, query: KgRelatedCompaniesQuery, *, deadline_seconds: float
+    ) -> KgRelatedCompaniesResult:
+        """Read direct 1-hop related companies from Neo4j (POST /v1/kg/related-companies)."""
+        raw = await self._post("/v1/kg/related-companies", query, deadline_seconds)
+        return _parse(KgRelatedCompaniesResult, raw)
+
+    async def get_kg_supply_chain_paths(
+        self, query: KgSupplyChainPathsQuery, *, deadline_seconds: float
+    ) -> KgSupplyChainPathsResult:
+        """Traverse 1-to-3 hop dependency paths in Neo4j (POST /v1/kg/supply-chain-paths)."""
+        raw = await self._post("/v1/kg/supply-chain-paths", query, deadline_seconds)
+        return _parse(KgSupplyChainPathsResult, raw)
+
+    async def get_kg_sector_exposure(
+        self, query: KgSectorExposureQuery, *, deadline_seconds: float
+    ) -> KgSectorExposureResult:
+        """Read category-level sector exposure hubs (POST /v1/kg/sector-exposure)."""
+        raw = await self._post("/v1/kg/sector-exposure", query, deadline_seconds)
+        return _parse(KgSectorExposureResult, raw)
+
+    async def get_kg_exposures_and_arrangements(
+        self, query: KgExposuresAndArrangementsQuery, *, deadline_seconds: float
+    ) -> KgExposuresAndArrangementsResult:
+        """Read Item 8 financial arrangements (POST /v1/kg/exposures-and-arrangements)."""
+        raw = await self._post("/v1/kg/exposures-and-arrangements", query, deadline_seconds)
+        return _parse(KgExposuresAndArrangementsResult, raw)
 
     async def _post(
         self,

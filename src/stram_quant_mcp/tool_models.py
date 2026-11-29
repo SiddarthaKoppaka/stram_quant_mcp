@@ -17,6 +17,10 @@ from stram_data.data_interface import (
     FreshnessReport,
     FundamentalMetricName,
     IndicatorInfo,
+    KgExposuresAndArrangementsResult,
+    KgRelatedCompaniesResult,
+    KgSectorExposureResult,
+    KgSupplyChainPathsResult,
     LatestQuote,
     LineageResult,
     PanelResult,
@@ -461,6 +465,50 @@ DerivedEnvelope = ToolEnvelope[DerivedResult | CleanDerivedData]
 LineageEnvelope = ToolEnvelope[LineageResult]
 PanelEnvelope = ToolEnvelope[PanelResult | CleanPanelData]
 ConditionalReturnsEnvelope = ToolEnvelope[ConditionalReturnsResult | CleanConditionalReturnsData]
+
+
+class KgRelatedCompaniesInput(ContractModel):
+    """Input for quant_related_companies."""
+
+    symbol: MarketSymbol
+
+
+class KgSupplyChainPathsInput(ContractModel):
+    """Input for quant_kg_supply_chain_paths."""
+
+    symbol: MarketSymbol
+    max_hops: int = Field(default=2, ge=1, le=3)
+    direction: Literal["upstream", "downstream", "both"] = "both"
+
+
+class KgSectorExposureInput(ContractModel):
+    """Input for quant_kg_sector_exposure."""
+
+    symbol: MarketSymbol | None = None
+    category: Annotated[str, StringConstraints(min_length=1, max_length=120)] | None = None
+
+    @model_validator(mode="after")
+    def _require_symbol_or_category(self) -> KgSectorExposureInput:
+        if self.symbol is None and self.category is None:
+            raise ValueError("Provide at least one of symbol or category.")
+        return self
+
+
+class KgExposuresAndArrangementsInput(ContractModel):
+    """Input for quant_kg_exposures_and_arrangements."""
+
+    symbol: MarketSymbol
+    include_conditional: bool = False
+    concept_id: (
+        Annotated[str, StringConstraints(min_length=1, max_length=80, pattern=r"^[A-Z0-9_]+$")]
+        | None
+    ) = None
+
+
 LatestQuotesEnvelope = ToolEnvelope[LatestQuotesData]
 FundamentalsEnvelope = ToolEnvelope[FundamentalsData]
 FundamentalRatiosEnvelope = ToolEnvelope[FundamentalRatiosData]
+KgRelatedCompaniesEnvelope = ToolEnvelope[KgRelatedCompaniesResult]
+KgSupplyChainPathsEnvelope = ToolEnvelope[KgSupplyChainPathsResult]
+KgSectorExposureEnvelope = ToolEnvelope[KgSectorExposureResult]
+KgExposuresAndArrangementsEnvelope = ToolEnvelope[KgExposuresAndArrangementsResult]

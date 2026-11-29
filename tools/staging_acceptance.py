@@ -265,9 +265,11 @@ async def _official_client(
     ):
         initialized = await session.initialize()
         listed = await session.list_tools()
-        if initialized.server_info.name != "stram-quant" or len(listed.tools) != 13:
-            raise RuntimeError("official MCP initialization or exact thirteen-tool contract failed")
-        _safe_status("official MCP initialize and list exactly 13 tools", "PASS")
+        if initialized.server_info.name != "stram-quant" or len(listed.tools) != 17:
+            raise RuntimeError(
+                "official MCP initialization or exact seventeen-tool contract failed"
+            )
+        _safe_status("official MCP initialize and list exactly 17 tools", "PASS")
         known = {tool.name for tool in listed.tools}
         for category, tool, arguments in calls:
             if tool not in known:
