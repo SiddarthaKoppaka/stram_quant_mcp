@@ -14,7 +14,9 @@ It performs no query logic. Bodies and responses are the Data Interface's own mo
 from __future__ import annotations
 
 import asyncio
+import json
 import re
+import threading
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -37,6 +39,8 @@ from stram_quant_mcp.errors import (
 )
 
 TOKEN_REFRESH_MARGIN_SECONDS = 30.0
+RESPONSE_CACHE_SECONDS = 300.0
+RESPONSE_CACHE_ENTRIES = 64
 DEFAULT_RETRY_AFTER_SECONDS = 5
 MAX_UPSTREAM_REASON_CHARS = 240
 HINDSIGHT_SCOPE = "hindsight:read"
@@ -209,6 +213,9 @@ class DataPlaneClient:
         )
         self._tokens = TokenProvider(settings, self._http, clock=clock)
         self._base = str(settings.base_url).rstrip("/")
+        self._clock = clock
+        self._response_cache: dict[str, tuple[float, bytes]] = {}
+        self._cache_lock = threading.Lock()
 
     async def aclose(self) -> None:
         """Close pooled connections."""
@@ -254,10 +261,19 @@ class DataPlaneClient:
 
     async def _send(self, call: _Call) -> bytes:
         extra_scope = call.extra_scope
+        token = await self._tokens.get(extra_scope)
+        key = json.dumps(
+            (call.method, call.path, call.body, call.params, extra_scope),
+            sort_keys=True,
+            default=str,
+        )
+        cache_key: str | None = key if (call.body or call.params or {}).get("as_of") else None
+        cached = self._cached_response(cache_key)
+        if cached is not None:
+            return cached
         refreshed = False
         reconnected = False
         while True:
-            token = await self._tokens.get(extra_scope)
             try:
                 response = await self._http.request(
                     call.method,
@@ -284,14 +300,34 @@ class DataPlaneClient:
             if response.status_code == HTTPStatus.UNAUTHORIZED and not refreshed:
                 refreshed = True
                 self._tokens.invalidate(extra_scope)
+                token = await self._tokens.get(extra_scope)
                 continue
             if response.status_code == HTTPStatus.OK:
                 if len(response.content) > self._settings.max_response_bytes:
                     raise ToolResourceLimitError(
                         "The Data Plane response exceeds this service's response size cap."
                     )
+                self._remember_response(cache_key, response.content)
                 return response.content
             raise _classify_status(response)
+
+    def _cached_response(self, key: str | None) -> bytes | None:
+        """Return a fixed-as-of response still inside its five-minute window."""
+        if key is None:
+            return None
+        with self._cache_lock:
+            cached = self._response_cache.get(key)
+            return cached[1] if cached and self._clock() < cached[0] else None
+
+    def _remember_response(self, key: str | None, raw: bytes) -> None:
+        """Store a bounded successful response without caching errors or live queries."""
+        if key is None:
+            return
+        with self._cache_lock:
+            if len(self._response_cache) >= RESPONSE_CACHE_ENTRIES:
+                oldest = min(self._response_cache, key=lambda item: self._response_cache[item][0])
+                self._response_cache.pop(oldest, None)
+            self._response_cache[key] = (self._clock() + RESPONSE_CACHE_SECONDS, raw)
 
 
 class _Problem:

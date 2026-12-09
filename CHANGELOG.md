@@ -2,6 +2,8 @@
 
 ## Unreleased — quant_get_series: newest first, and up to 5,000 rows
 
+- Added a bounded five-minute response cache for authenticated Data Plane reads with an explicit `as_of`; live and discovery reads still reach the Data Plane.
+
 - `quant_get_series` gains an optional `order`, `asc` (the default, oldest first) or `desc` (newest
   first), passed to the Data Interface `SeriesQuery.order`, and its `limit` maximum rises from 500 to
   5,000 (the Data Interface `MAX_LIMIT`); the default limit (100) and the default order are unchanged.
