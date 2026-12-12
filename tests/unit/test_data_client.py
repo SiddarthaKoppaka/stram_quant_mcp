@@ -55,6 +55,23 @@ async def test_the_token_is_cached_across_calls_and_never_sent_in_the_query(  # 
 
 
 @pytest.mark.asyncio
+async def test_fixed_as_of_response_cache_expires_after_five_minutes(  # type: ignore[no-untyped-def]
+    data_plane, secret_file
+) -> None:
+    now = [0.0]
+    client = _client(data_plane, secret_file, clock=lambda: now[0])
+    params = {"limit": 1, "as_of": "2026-01-01"}
+
+    await client.get_json(CATALOG, params=params)
+    await client.get_json(CATALOG, params=params)
+    assert len(data_plane.calls_to(CATALOG)) == 1
+
+    now[0] = 300.0
+    await client.get_json(CATALOG, params=params)
+    assert len(data_plane.calls_to(CATALOG)) == 2
+
+
+@pytest.mark.asyncio
 async def test_the_token_is_refreshed_shortly_before_it_expires(data_plane, secret_file) -> None:  # type: ignore[no-untyped-def]
     now = [0.0]
     client = _client(data_plane, secret_file, clock=lambda: now[0])
