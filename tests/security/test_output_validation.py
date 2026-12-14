@@ -145,6 +145,9 @@ async def test_every_successful_envelope_round_trips_its_declared_output_model(
             "end_date": "2026-10-02",
         },
         "quant_factor_attribution": {"symbol": "SPY", "lookback_days": 30},
+        "quant_price_returns": {"symbols": ["SPY"], "amount_usd": 10000},
+        "quant_price_relationships": {"symbols": ["AAPL", "SPY"]},
+        "quant_series_latest": {"series_keys": ["UST_10YEAR"], "observations": 3},
     }
     if tool == "quant_get_lineage":
         derived = await backend.call("quant_get_derived", examples["quant_get_derived"], "seed", 5)

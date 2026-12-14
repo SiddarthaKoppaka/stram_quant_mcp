@@ -7182,6 +7182,1107 @@
       },
       "schemaHash": "1c4de062185a246ee4df63a25a19e8dea806bbfae9498d1e1f93504aa135a9bf",
       "scope": "quant:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Compute 1-, 3-, and 5-year price returns, CAGRs, invested values, and rate scenarios.\n\nUse when: a question asks how stocks performed over 1-5 years, what an investment became, or what equal-weight rate continuation scenarios yield.\nDo not use for: dividend-reinvested total return or forward price forecasts.\nInputs: symbols (1-10 uppercase tickers); optional amount_usd (>0); optional projection_years (1-10).\nReturns: per-symbol 1Y/3Y/5Y price changes and annualized rates, plus optional equal_split and rate_scenarios.\nRead-only and idempotent; safe to call again.\n\nFailures return isError=true and _meta['io.stram/error'] with code, category, retryable, reason and next_action:\n- invalid_request: an argument is wrong; the reason names the field. Fix it. Not retryable.\n- access_denied: the token lacks this tool's scope. Not retryable; ask the administrator.\n- unavailable: the Data Plane is down or paused. Retryable with backoff; honour retry_after_seconds.\n- overloaded: capacity or rate limit reached. Retryable after retry_after_seconds.\n- deadline_exceeded: too slow. Retry once with a narrower range or fewer series.\n- data_plane_error, service_credentials_rejected, data_plane_forbidden: a server-side fault. Not retryable; report the request_id.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Inputs for 1Y/3Y/5Y price returns, CAGR, invested values, and rate scenarios.",
+        "properties": {
+          "amount_usd": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Amount Usd"
+          },
+          "projection_years": {
+            "anyOf": [
+              {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Projection Years"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Symbols",
+            "type": "array"
+          }
+        },
+        "required": [
+          "symbols"
+        ],
+        "title": "PriceReturnsInput",
+        "type": "object"
+      },
+      "name": "quant_price_returns",
+      "outputSchema": {
+        "$defs": {
+          "EqualSplitRow": {
+            "additionalProperties": false,
+            "properties": {
+              "amount_invested": {
+                "$ref": "#/$defs/MeasuredAmount"
+              },
+              "change_percent": {
+                "$ref": "#/$defs/MeasuredAmount"
+              },
+              "subject": {
+                "title": "Subject",
+                "type": "string"
+              },
+              "value_now": {
+                "$ref": "#/$defs/MeasuredAmount"
+              },
+              "years": {
+                "title": "Years",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "subject",
+              "years",
+              "amount_invested",
+              "value_now",
+              "change_percent"
+            ],
+            "title": "EqualSplitRow",
+            "type": "object"
+          },
+          "LatestCloseInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "close": {
+                "$ref": "#/$defs/MeasuredAmount"
+              },
+              "date": {
+                "title": "Date",
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "close"
+            ],
+            "title": "LatestCloseInfo",
+            "type": "object"
+          },
+          "MeasuredAmount": {
+            "additionalProperties": false,
+            "properties": {
+              "observed_on": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Observed On"
+              },
+              "unit": {
+                "title": "Unit",
+                "type": "string"
+              },
+              "value": {
+                "title": "Value",
+                "type": "string"
+              }
+            },
+            "required": [
+              "value",
+              "unit"
+            ],
+            "title": "MeasuredAmount",
+            "type": "object"
+          },
+          "PriceReturnsData": {
+            "additionalProperties": false,
+            "properties": {
+              "as_of": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "As Of"
+              },
+              "basis": {
+                "title": "Basis",
+                "type": "string"
+              },
+              "equal_split": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/EqualSplitRow"
+                },
+                "title": "Equal Split",
+                "type": "array"
+              },
+              "rate_scenarios": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/RateScenarioRow"
+                },
+                "title": "Rate Scenarios",
+                "type": "array"
+              },
+              "returns": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/SymbolReturnsEntry"
+                },
+                "title": "Returns",
+                "type": "array"
+              },
+              "source": {
+                "title": "Source",
+                "type": "string"
+              },
+              "unavailable": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/UnavailableSymbol"
+                },
+                "title": "Unavailable",
+                "type": "array"
+              }
+            },
+            "required": [
+              "source",
+              "basis"
+            ],
+            "title": "PriceReturnsData",
+            "type": "object"
+          },
+          "RateScenarioRow": {
+            "additionalProperties": false,
+            "properties": {
+              "based_on_past_years": {
+                "title": "Based On Past Years",
+                "type": "integer"
+              },
+              "horizons": {
+                "items": {
+                  "$ref": "#/$defs/ScenarioHorizonRow"
+                },
+                "title": "Horizons",
+                "type": "array"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "subject": {
+                "title": "Subject",
+                "type": "string"
+              }
+            },
+            "required": [
+              "subject",
+              "based_on_past_years",
+              "note",
+              "horizons"
+            ],
+            "title": "RateScenarioRow",
+            "type": "object"
+          },
+          "ReturnPeriodItem": {
+            "additionalProperties": false,
+            "properties": {
+              "amount_invested": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MeasuredAmount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "annualized_percent": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MeasuredAmount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "available": {
+                "title": "Available",
+                "type": "boolean"
+              },
+              "change_percent": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MeasuredAmount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Reason"
+              },
+              "start_close": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MeasuredAmount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "start_date": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Start Date"
+              },
+              "value_now": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MeasuredAmount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "years": {
+                "title": "Years",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "years",
+              "available"
+            ],
+            "title": "ReturnPeriodItem",
+            "type": "object"
+          },
+          "ScenarioHorizonRow": {
+            "additionalProperties": false,
+            "properties": {
+              "horizon_years": {
+                "title": "Horizon Years",
+                "type": "integer"
+              },
+              "value": {
+                "$ref": "#/$defs/MeasuredAmount"
+              }
+            },
+            "required": [
+              "horizon_years",
+              "value"
+            ],
+            "title": "ScenarioHorizonRow",
+            "type": "object"
+          },
+          "SymbolReturnsEntry": {
+            "additionalProperties": false,
+            "properties": {
+              "as_of": {
+                "title": "As Of",
+                "type": "string"
+              },
+              "history_starts": {
+                "title": "History Starts",
+                "type": "string"
+              },
+              "latest": {
+                "$ref": "#/$defs/LatestCloseInfo"
+              },
+              "periods": {
+                "items": {
+                  "$ref": "#/$defs/ReturnPeriodItem"
+                },
+                "title": "Periods",
+                "type": "array"
+              },
+              "symbol": {
+                "title": "Symbol",
+                "type": "string"
+              }
+            },
+            "required": [
+              "symbol",
+              "as_of",
+              "latest",
+              "history_starts",
+              "periods"
+            ],
+            "title": "SymbolReturnsEntry",
+            "type": "object"
+          },
+          "UnavailableSymbol": {
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "title": "Reason",
+                "type": "string"
+              },
+              "symbol": {
+                "title": "Symbol",
+                "type": "string"
+              }
+            },
+            "required": [
+              "symbol",
+              "reason"
+            ],
+            "title": "UnavailableSymbol",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/PriceReturnsData"
+          },
+          "interface_version": {
+            "title": "Interface Version",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "stram_data_version": {
+            "title": "Stram Data Version",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tool_version",
+          "stram_data_version",
+          "interface_version",
+          "policy_version",
+          "request_id",
+          "data"
+        ],
+        "title": "ToolEnvelope[PriceReturnsData]",
+        "type": "object"
+      },
+      "schemaHash": "b3e75578d60915c16bc19765d9220340453848a20bdab9f96fd436fbf0b72526",
+      "scope": "quant:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Compute 1Y/3M correlations, pairwise and SPY betas, next-day lag, and big-day co-moves.\n\nUse when: a question asks how 2 to 8 stocks move together, their pairwise betas, or whether big moves in one coincide with moves in the others.\nDo not use for: proving causal corporate relationships (use filing/KG tools for supply chains).\nInputs: symbols (2-8 uppercase tickers).\nReturns: per-symbol volatility and SPY beta, pairwise 1Y/3M correlations and lead-lag checks, and co-movement on each stock's 10 biggest days.\nRead-only and idempotent; safe to call again.\n\nFailures return isError=true and _meta['io.stram/error'] with code, category, retryable, reason and next_action:\n- invalid_request: an argument is wrong; the reason names the field. Fix it. Not retryable.\n- access_denied: the token lacks this tool's scope. Not retryable; ask the administrator.\n- unavailable: the Data Plane is down or paused. Retryable with backoff; honour retry_after_seconds.\n- overloaded: capacity or rate limit reached. Retryable after retry_after_seconds.\n- deadline_exceeded: too slow. Retry once with a narrower range or fewer series.\n- data_plane_error, service_credentials_rejected, data_plane_forbidden: a server-side fault. Not retryable; report the request_id.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Inputs for 1Y/3M correlation, pairwise/SPY beta, next-day lag, and big-day co-moves.",
+        "properties": {
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 2,
+            "title": "Symbols",
+            "type": "array"
+          }
+        },
+        "required": [
+          "symbols"
+        ],
+        "title": "PriceRelationshipsInput",
+        "type": "object"
+      },
+      "name": "quant_price_relationships",
+      "outputSchema": {
+        "$defs": {
+          "LeadLagResult": {
+            "additionalProperties": false,
+            "properties": {
+              "beyond_noise": {
+                "title": "Beyond Noise",
+                "type": "boolean"
+              },
+              "correlation": {
+                "title": "Correlation",
+                "type": "number"
+              },
+              "days": {
+                "title": "Days",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "correlation",
+              "days",
+              "beyond_noise"
+            ],
+            "title": "LeadLagResult",
+            "type": "object"
+          },
+          "LeaderBigDaysRow": {
+            "additionalProperties": false,
+            "properties": {
+              "leader": {
+                "title": "Leader",
+                "type": "string"
+              },
+              "others": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/OtherBigDayStat"
+                },
+                "title": "Others",
+                "type": "object"
+              }
+            },
+            "required": [
+              "leader",
+              "others"
+            ],
+            "title": "LeaderBigDaysRow",
+            "type": "object"
+          },
+          "OtherBigDayStat": {
+            "additionalProperties": false,
+            "properties": {
+              "avg_move_pct": {
+                "title": "Avg Move Pct",
+                "type": "number"
+              },
+              "out_of": {
+                "title": "Out Of",
+                "type": "integer"
+              },
+              "same_direction_days": {
+                "title": "Same Direction Days",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "same_direction_days",
+              "out_of",
+              "avg_move_pct"
+            ],
+            "title": "OtherBigDayStat",
+            "type": "object"
+          },
+          "PairRelationshipRow": {
+            "additionalProperties": false,
+            "properties": {
+              "beta_first_to_second": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Beta First To Second"
+              },
+              "beta_second_to_first": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Beta Second To First"
+              },
+              "correlation_1y": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Correlation 1Y"
+              },
+              "correlation_3m": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Correlation 3M"
+              },
+              "days": {
+                "title": "Days",
+                "type": "integer"
+              },
+              "first_after_second": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/LeadLagResult"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "pair": {
+                "title": "Pair",
+                "type": "string"
+              },
+              "second_after_first": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/LeadLagResult"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "pair",
+              "days"
+            ],
+            "title": "PairRelationshipRow",
+            "type": "object"
+          },
+          "PriceRelationshipsData": {
+            "additionalProperties": false,
+            "properties": {
+              "as_of": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "As Of"
+              },
+              "caution": {
+                "title": "Caution",
+                "type": "string"
+              },
+              "on_biggest_days": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/LeaderBigDaysRow"
+                },
+                "title": "On Biggest Days",
+                "type": "array"
+              },
+              "pairs": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/PairRelationshipRow"
+                },
+                "title": "Pairs",
+                "type": "array"
+              },
+              "source": {
+                "title": "Source",
+                "type": "string"
+              },
+              "symbols": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/SymbolVolatilityRow"
+                },
+                "title": "Symbols",
+                "type": "array"
+              }
+            },
+            "required": [
+              "source",
+              "caution"
+            ],
+            "title": "PriceRelationshipsData",
+            "type": "object"
+          },
+          "SymbolVolatilityRow": {
+            "additionalProperties": false,
+            "properties": {
+              "annualized_volatility_pct": {
+                "title": "Annualized Volatility Pct",
+                "type": "number"
+              },
+              "beta_to_spy": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Beta To Spy"
+              },
+              "days": {
+                "title": "Days",
+                "type": "integer"
+              },
+              "symbol": {
+                "title": "Symbol",
+                "type": "string"
+              }
+            },
+            "required": [
+              "symbol",
+              "days",
+              "annualized_volatility_pct"
+            ],
+            "title": "SymbolVolatilityRow",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/PriceRelationshipsData"
+          },
+          "interface_version": {
+            "title": "Interface Version",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "stram_data_version": {
+            "title": "Stram Data Version",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tool_version",
+          "stram_data_version",
+          "interface_version",
+          "policy_version",
+          "request_id",
+          "data"
+        ],
+        "title": "ToolEnvelope[PriceRelationshipsData]",
+        "type": "object"
+      },
+      "schemaHash": "a54b7e91adb1b6e47fe741129348add0c1297f1e0f4efd434ee9497141df2b38",
+      "scope": "quant:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read the latest value, previous/YoY change, and recent history for macro and rate series.\n\nUse when: a question asks where Treasury yields, CPI, unemployment, Fed funds, VIX, or oil stand today and how they changed from the prior release and a year ago.\nDo not use for: long historical date-range downloads (use quant_get_series).\nInputs: series_keys (1-8 keys or common FRED aliases like DGS10, CPI, UNRATE, WTI); optional observations (1-24, default 6).\nReturns: each series' latest observation, change_from_previous, change_over_year, optional percent_change_over_year, and recent history newest first.\nRead-only and idempotent; safe to call again.\n\nFailures return isError=true and _meta['io.stram/error'] with code, category, retryable, reason and next_action:\n- invalid_request: an argument is wrong; the reason names the field. Fix it. Not retryable.\n- access_denied: the token lacks this tool's scope. Not retryable; ask the administrator.\n- unavailable: the Data Plane is down or paused. Retryable with backoff; honour retry_after_seconds.\n- overloaded: capacity or rate limit reached. Retryable after retry_after_seconds.\n- deadline_exceeded: too slow. Retry once with a narrower range or fewer series.\n- data_plane_error, service_credentials_rejected, data_plane_forbidden: a server-side fault. Not retryable; report the request_id.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Inputs for latest observations and prev/YoY changes of economic/rate series.",
+        "properties": {
+          "observations": {
+            "default": 6,
+            "maximum": 24,
+            "minimum": 1,
+            "title": "Observations",
+            "type": "integer"
+          },
+          "series_keys": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Series Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "series_keys"
+        ],
+        "title": "SeriesLatestInput",
+        "type": "object"
+      },
+      "name": "quant_series_latest",
+      "outputSchema": {
+        "$defs": {
+          "SeriesChangeItem": {
+            "additionalProperties": false,
+            "properties": {
+              "from_date": {
+                "title": "From Date",
+                "type": "string"
+              },
+              "observed_on": {
+                "title": "Observed On",
+                "type": "string"
+              },
+              "unit": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Unit"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Value"
+              }
+            },
+            "required": [
+              "observed_on",
+              "from_date"
+            ],
+            "title": "SeriesChangeItem",
+            "type": "object"
+          },
+          "SeriesLatestData": {
+            "additionalProperties": false,
+            "properties": {
+              "as_of": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "As Of"
+              },
+              "series": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/SeriesLatestEntry"
+                },
+                "title": "Series",
+                "type": "array"
+              },
+              "source": {
+                "title": "Source",
+                "type": "string"
+              },
+              "unavailable": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/UnavailableSeriesItem"
+                },
+                "title": "Unavailable",
+                "type": "array"
+              }
+            },
+            "required": [
+              "source"
+            ],
+            "title": "SeriesLatestData",
+            "type": "object"
+          },
+          "SeriesLatestEntry": {
+            "additionalProperties": false,
+            "properties": {
+              "asked_as": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Asked As"
+              },
+              "change_from_previous": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/SeriesChangeItem"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "change_over_year": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/SeriesChangeItem"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "kind": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Kind"
+              },
+              "latest": {
+                "$ref": "#/$defs/SeriesPointItem"
+              },
+              "percent_change_over_year": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/SeriesChangeItem"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Provider"
+              },
+              "recent": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/SeriesPointItem"
+                },
+                "title": "Recent",
+                "type": "array"
+              },
+              "series_key": {
+                "title": "Series Key",
+                "type": "string"
+              },
+              "unit": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Unit"
+              }
+            },
+            "required": [
+              "series_key",
+              "latest"
+            ],
+            "title": "SeriesLatestEntry",
+            "type": "object"
+          },
+          "SeriesPointItem": {
+            "additionalProperties": false,
+            "properties": {
+              "observed_on": {
+                "title": "Observed On",
+                "type": "string"
+              },
+              "value": {
+                "title": "Value",
+                "type": "number"
+              }
+            },
+            "required": [
+              "observed_on",
+              "value"
+            ],
+            "title": "SeriesPointItem",
+            "type": "object"
+          },
+          "UnavailableSeriesItem": {
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "title": "Reason",
+                "type": "string"
+              },
+              "series_key": {
+                "title": "Series Key",
+                "type": "string"
+              }
+            },
+            "required": [
+              "series_key",
+              "reason"
+            ],
+            "title": "UnavailableSeriesItem",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/SeriesLatestData"
+          },
+          "interface_version": {
+            "title": "Interface Version",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "stram_data_version": {
+            "title": "Stram Data Version",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tool_version",
+          "stram_data_version",
+          "interface_version",
+          "policy_version",
+          "request_id",
+          "data"
+        ],
+        "title": "ToolEnvelope[SeriesLatestData]",
+        "type": "object"
+      },
+      "schemaHash": "f1c077312f439bebee9c58771e1ac69ed6506f8c65c7ce18828df33418c7396f",
+      "scope": "quant:read"
     }
   ]
 }

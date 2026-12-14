@@ -238,4 +238,33 @@ TOOL_DOCS: dict[str, ToolDocs] = {
         "market_beta_spy, annualized_alpha_pct, r_squared, annualized_volatility_pct, "
         "daily_var_95_pct, daily_cvar_95_pct, and style factor_correlations.",
     ),
+    "quant_price_returns": ToolDocs(
+        "Compute 1-, 3-, and 5-year price returns, CAGRs, invested values, and rate scenarios.",
+        "a question asks how stocks performed over 1-5 years, what an investment became, or "
+        "what equal-weight rate continuation scenarios yield.",
+        "dividend-reinvested total return or forward price forecasts.",
+        "symbols (1-10 uppercase tickers); optional amount_usd (>0); optional projection_years "
+        "(1-10).",
+        "per-symbol 1Y/3Y/5Y price changes and annualized rates, plus optional equal_split and "
+        "rate_scenarios.",
+    ),
+    "quant_price_relationships": ToolDocs(
+        "Compute 1Y/3M correlations, pairwise and SPY betas, next-day lag, and big-day co-moves.",
+        "a question asks how 2 to 8 stocks move together, their pairwise betas, or whether big "
+        "moves in one coincide with moves in the others.",
+        "proving causal corporate relationships (use filing/KG tools for supply chains).",
+        "symbols (2-8 uppercase tickers).",
+        "per-symbol volatility and SPY beta, pairwise 1Y/3M correlations and lead-lag checks, "
+        "and co-movement on each stock's 10 biggest days.",
+    ),
+    "quant_series_latest": ToolDocs(
+        "Read the latest value, previous/YoY change, and recent history for macro and rate series.",
+        "a question asks where Treasury yields, CPI, unemployment, Fed funds, VIX, or oil stand "
+        "today and how they changed from the prior release and a year ago.",
+        "long historical date-range downloads (use quant_get_series).",
+        "series_keys (1-8 keys or common FRED aliases like DGS10, CPI, UNRATE, WTI); optional "
+        "observations (1-24, default 6).",
+        "each series' latest observation, change_from_previous, change_over_year, optional "
+        "percent_change_over_year, and recent history newest first.",
+    ),
 }

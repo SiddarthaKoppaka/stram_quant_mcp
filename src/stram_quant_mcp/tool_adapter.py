@@ -41,6 +41,12 @@ from stram_quant_mcp.clean_views import (
 from stram_quant_mcp.data_gateway import DataGateway
 from stram_quant_mcp.errors import ToolInputError, ToolUpstreamError
 from stram_quant_mcp.input_validation import describe_validation_error
+from stram_quant_mcp.market_analytics import (
+    SERIES_ALIASES,
+    compute_price_relationships,
+    compute_price_returns,
+    compute_series_latest,
+)
 from stram_quant_mcp.tool_models import (
     AvailabilityPoliciesData,
     CatalogData,
@@ -64,9 +70,15 @@ from stram_quant_mcp.tool_models import (
     PanelInput,
     PortfolioBacktestData,
     PortfolioBacktestInput,
+    PriceRelationshipsData,
+    PriceRelationshipsInput,
+    PriceReturnsData,
+    PriceReturnsInput,
     ScenarioSensitivityData,
     ScenarioSensitivityInput,
     SeriesInput,
+    SeriesLatestData,
+    SeriesLatestInput,
 )
 from stram_quant_mcp.tool_registry import TOOLS_BY_NAME
 from stram_quant_mcp.version import __version__
@@ -157,6 +169,9 @@ class QuantToolAdapter:
             "quant_scenario_sensitivity": self._scenario_sensitivity,
             "quant_portfolio_backtest": self._portfolio_backtest,
             "quant_factor_attribution": self._factor_attribution,
+            "quant_price_returns": self._price_returns,
+            "quant_price_relationships": self._price_relationships,
+            "quant_series_latest": self._series_latest,
         }
 
     async def _catalog(self, request: BaseModel, deadline: float) -> BaseModel:
@@ -336,6 +351,69 @@ class QuantToolAdapter:
             lookback_days=req.lookback_days,
         )
         return FactorAttributionData.model_validate(payload)
+
+    async def _price_returns(self, request: BaseModel, deadline: float) -> BaseModel:
+        req = cast(PriceReturnsInput, request)
+        end = datetime.now(UTC).date()
+        # Data Interface SeriesQuery caps each window at 1,830 days (~5 years).
+        start = end - timedelta(days=1829)
+        syms = [s.strip().upper() for s in req.symbols]
+        closes = await self._load_daily_closes(syms, start, end, deadline)
+        payload = compute_price_returns(
+            symbols=syms,
+            closes_by_symbol=closes,
+            amount_usd=req.amount_usd,
+            projection_years=req.projection_years,
+        )
+        return PriceReturnsData.model_validate(payload)
+
+    async def _price_relationships(self, request: BaseModel, deadline: float) -> BaseModel:
+        req = cast(PriceRelationshipsInput, request)
+        end = datetime.now(UTC).date()
+        start = end - timedelta(days=400)
+        syms = [s.strip().upper() for s in req.symbols]
+        all_syms = list(dict.fromkeys([*syms, "SPY"]))
+        closes = await self._load_daily_closes(all_syms, start, end, deadline)
+        payload = compute_price_relationships(symbols=syms, closes_by_symbol=closes)
+        return PriceRelationshipsData.model_validate(payload)
+
+    async def _series_latest(self, request: BaseModel, deadline: float) -> BaseModel:
+        req = cast(SeriesLatestInput, request)
+        end = datetime.now(UTC).date()
+        start = end - timedelta(days=400)
+        requested: list[tuple[str, str]] = []
+        seen: set[str] = set()
+        for raw in req.series_keys:
+            asked = raw.strip()
+            stored = SERIES_ALIASES.get(asked.upper(), asked)
+            if stored not in seen:
+                seen.add(stored)
+                requested.append((asked, stored))
+        rows_by_key: dict[str, list[tuple[date, float, str | None, str | None, str | None]]] = {
+            stored: [] for _, stored in requested
+        }
+        for _, stored in requested:
+            result = await self._gateway.get_series(
+                SeriesQuery(
+                    series_keys=(stored,),
+                    start_date=start,
+                    end_date=end,
+                    limit=500,
+                ),
+                deadline_seconds=deadline,
+            )
+            for obs in result.rows:
+                if obs.value is None or obs.observed_on is None:
+                    continue
+                rows_by_key[stored].append(
+                    (obs.observed_on, float(obs.value), obs.unit, obs.kind, obs.provider)
+                )
+        payload = compute_series_latest(
+            requested_keys=requested,
+            rows_by_key=rows_by_key,
+            observations=req.observations,
+        )
+        return SeriesLatestData.model_validate(payload)
 
 
 def _panel_query(request: PanelInput) -> PanelQuery:

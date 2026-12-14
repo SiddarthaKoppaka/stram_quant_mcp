@@ -38,10 +38,16 @@ from stram_quant_mcp.tool_models import (
     PanelInput,
     PortfolioBacktestEnvelope,
     PortfolioBacktestInput,
+    PriceRelationshipsEnvelope,
+    PriceRelationshipsInput,
+    PriceReturnsEnvelope,
+    PriceReturnsInput,
     ScenarioSensitivityEnvelope,
     ScenarioSensitivityInput,
     SeriesEnvelope,
     SeriesInput,
+    SeriesLatestEnvelope,
+    SeriesLatestInput,
 )
 
 
@@ -211,6 +217,30 @@ TOOL_SPECS = (
         "quant:read",
         FactorAttributionInput,
         FactorAttributionEnvelope,
+        20.0,
+    ),
+    ToolSpec(
+        "quant_price_returns",
+        TOOL_DOCS["quant_price_returns"].render(),
+        "quant:read",
+        PriceReturnsInput,
+        PriceReturnsEnvelope,
+        20.0,
+    ),
+    ToolSpec(
+        "quant_price_relationships",
+        TOOL_DOCS["quant_price_relationships"].render(),
+        "quant:read",
+        PriceRelationshipsInput,
+        PriceRelationshipsEnvelope,
+        20.0,
+    ),
+    ToolSpec(
+        "quant_series_latest",
+        TOOL_DOCS["quant_series_latest"].render(),
+        "quant:read",
+        SeriesLatestInput,
+        SeriesLatestEnvelope,
         20.0,
     ),
 )

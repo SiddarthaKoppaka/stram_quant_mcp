@@ -54,6 +54,9 @@ def test_every_real_result_round_trips_through_its_output_contract(
             "end_date": "2026-10-02",
         },
         "quant_factor_attribution": {"symbol": "SPY", "lookback_days": 30},
+        "quant_price_returns": {"symbols": ["SPY"], "amount_usd": 10000},
+        "quant_price_relationships": {"symbols": ["AAPL", "SPY"]},
+        "quant_series_latest": {"series_keys": ["UST_10YEAR"], "observations": 3},
         "quant_get_series": {
             "series_keys": ["SPY"],
             "kinds": ["market_bar"],
