@@ -195,4 +195,47 @@ TOOL_DOCS: dict[str, ToolDocs] = {
         "one result per requested symbol in request order. Each result has status, reason, "
         "provenance and, only when fresh, bid and ask values.",
     ),
+    "quant_dcf_sensitivity": ToolDocs(
+        "Compute a deterministic 5-year Reverse DCF and 5x5 WACC vs terminal-growth matrix.",
+        "valuation analysis needs the 5-year FCF growth rate implied by current enterprise value "
+        "or an arithmetic sensitivity grid across discount and terminal-growth rates.",
+        "price targets, buy/sell recommendations, or fetching raw financials (use "
+        "quant_get_fundamentals first).",
+        "symbol; free_cash_flow_usd (>0); market_cap_usd (>0); optional net_debt_usd, "
+        "shares_outstanding, wacc_pct (4-25, default 9), terminal_growth_pct (0-8, default 3), "
+        "and fcf_growth_pct (-30 to 80).",
+        "implied_5y_fcf_cagr_pct, base_implied_equity_value_usd, optional "
+        "base_implied_share_price_usd, and a 5x5 WACC x terminal-growth sensitivity matrix.",
+    ),
+    "quant_scenario_sensitivity": ToolDocs(
+        "Run a deterministic financial sensitivity calculation across up to 12 companies.",
+        "scenario analysis needs exact first-order revenue shock, margin bps, floating-rate debt, "
+        "or FX translation sensitivity arithmetic from verified filing inputs.",
+        "forecasts, equilibrium modeling, or fetching company disclosures.",
+        "model (weighted_revenue_shock, margin_sensitivity, rate_debt_sensitivity, or "
+        "fx_revenue_sensitivity); entities (1-12 objects with symbol and relevant exposure/revenue/"
+        "debt fields); shocks (1-6 numbers); optional scenario_label.",
+        "exact formula, unit, column labels, per-entity impact rows, numeric matrix, and "
+        "explicit modeling assumptions.",
+    ),
+    "quant_portfolio_backtest": ToolDocs(
+        "Backtest a buy-and-hold weighted portfolio against a benchmark from stored daily closes.",
+        "a question asks for historical portfolio performance, cumulative/annualized return, "
+        "volatility, max drawdown, Sharpe ratio, or a growth curve vs SPY.",
+        "rebalanced strategies, dividend-reinvested total return, or forward return forecasts.",
+        "weights (1-15 ticker-to-weight entries); start_date (YYYY-MM-DD); optional end_date, "
+        "initial_amount_usd (default 10000), benchmark (default SPY), risk_free_rate_pct "
+        "(default 4.0).",
+        "portfolio and benchmark return/risk metrics, excess returns, and a downsampled "
+        "growth_curve for chart plotting.",
+    ),
+    "quant_factor_attribution": ToolDocs(
+        "Compute OLS market beta, alpha, R-squared, VaR/CVaR, and style factor correlations.",
+        "risk or factor analysis needs historical market beta vs SPY, idiosyncratic variance, "
+        "tail risk (95% daily VaR/CVaR), and correlations to QQQ, IWM, QUAL, MTUM, and VLUE.",
+        "forward risk forecasts or live intraday quotes.",
+        "symbol (one uppercase ticker); optional lookback_days (30-1260, default 252).",
+        "market_beta_spy, annualized_alpha_pct, r_squared, annualized_volatility_pct, "
+        "daily_var_95_pct, daily_cvar_95_pct, and style factor_correlations.",
+    ),
 }

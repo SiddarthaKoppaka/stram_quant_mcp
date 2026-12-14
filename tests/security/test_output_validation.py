@@ -129,6 +129,22 @@ async def test_every_successful_envelope_round_trips_its_declared_output_model(
         "quant_get_latest_quotes": {"symbols": ["SPY"]},
         "quant_get_fundamentals": {"symbols": ["AAPL"]},
         "quant_get_fundamental_ratios": {"symbols": ["AAPL", "SPY"]},
+        "quant_dcf_sensitivity": {
+            "symbol": "AAPL",
+            "free_cash_flow_usd": 100_000_000_000,
+            "market_cap_usd": 3_000_000_000_000,
+        },
+        "quant_scenario_sensitivity": {
+            "model": "weighted_revenue_shock",
+            "entities": [{"symbol": "CHD", "exposure_pct": 23.0}],
+            "shocks": [-10, -20],
+        },
+        "quant_portfolio_backtest": {
+            "weights": {"SPY": 1.0},
+            "start_date": "2026-10-01",
+            "end_date": "2026-10-02",
+        },
+        "quant_factor_attribution": {"symbol": "SPY", "lookback_days": 30},
     }
     if tool == "quant_get_lineage":
         derived = await backend.call("quant_get_derived", examples["quant_get_derived"], "seed", 5)

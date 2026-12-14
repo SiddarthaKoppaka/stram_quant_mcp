@@ -439,6 +439,175 @@ class CleanConditionalReturnsData(ContractModel):
     explanation: str | None = None
 
 
+class DcfSensitivityInput(ContractModel):
+    """Inputs for deterministic 5-year Reverse DCF & WACC/terminal-growth sensitivity."""
+
+    symbol: str = Field(min_length=1, max_length=20)
+    free_cash_flow_usd: float = Field(gt=0)
+    market_cap_usd: float = Field(gt=0)
+    net_debt_usd: float = 0.0
+    shares_outstanding: float | None = Field(default=None, gt=0)
+    wacc_pct: float = Field(default=9.0, ge=4.0, le=25.0)
+    terminal_growth_pct: float = Field(default=3.0, ge=0.0, le=8.0)
+    fcf_growth_pct: float | None = Field(default=None, ge=-30.0, le=80.0)
+
+
+class DcfMatrixRow(ContractModel):
+    label: str
+    cells: tuple[str, ...]
+
+
+class DcfSensitivityMatrix(ContractModel):
+    row_label: str
+    col_label: str
+    cols: tuple[str, ...]
+    rows: tuple[DcfMatrixRow, ...]
+    base_row: int
+    base_col: int
+
+
+class DcfSensitivityData(ContractModel):
+    symbol: str
+    subject: str
+    observed_on: str
+    basis: str
+    inputs: dict[str, float]
+    implied_5y_fcf_cagr_pct: float | None
+    base_implied_equity_value_usd: float
+    base_implied_share_price_usd: float | None
+    sensitivity_matrix: DcfSensitivityMatrix
+
+
+class ScenarioEntityInput(ContractModel):
+    symbol: str = Field(min_length=1, max_length=20)
+    exposure_pct: float | None = None
+    revenue_usd: float | None = None
+    floating_debt_usd: float | None = None
+    evidence_ref: str | None = Field(default=None, max_length=128)
+
+
+class ScenarioSensitivityInput(ContractModel):
+    """Inputs for deterministic multi-model financial sensitivity analysis."""
+
+    model: Literal[
+        "weighted_revenue_shock",
+        "margin_sensitivity",
+        "rate_debt_sensitivity",
+        "fx_revenue_sensitivity",
+    ]
+    entities: tuple[ScenarioEntityInput, ...] = Field(min_length=1, max_length=12)
+    shocks: tuple[float, ...] = Field(min_length=1, max_length=6)
+    scenario_label: str = Field(default="", max_length=120)
+
+
+class ScenarioEntityResult(ContractModel):
+    symbol: str
+    exposure_pct: float | None = None
+    fx_exposure_pct: float | None = None
+    revenue_usd: float | None = None
+    floating_debt_usd: float | None = None
+    impacts_pct: dict[str, float] | None = None
+    impacts_usd: dict[str, float] | None = None
+    evidence_ref: str | None = None
+
+
+class ScenarioSensitivityData(ContractModel):
+    source: str
+    as_of: str
+    model: str
+    scenario_label: str
+    formula: str
+    unit: str
+    shocks: tuple[float, ...]
+    columns: tuple[str, ...]
+    rows: tuple[ScenarioEntityResult, ...]
+    matrix: tuple[tuple[float, ...], ...]
+    assumptions: str
+
+
+class PortfolioBacktestInput(ContractModel):
+    """Inputs for deterministic buy-and-hold portfolio backtest against a benchmark."""
+
+    weights: dict[str, float] = Field(min_length=1, max_length=15)
+    start_date: date
+    end_date: date | None = None
+    initial_amount_usd: float = Field(default=10000.0, gt=0, le=1_000_000_000)
+    benchmark: str = Field(default="SPY", min_length=1, max_length=20)
+    risk_free_rate_pct: float = Field(default=4.0, ge=0.0, le=25.0)
+
+
+class BacktestSeriesMetrics(ContractModel):
+    subject: str
+    observed_on: str
+    initial_value_usd: float
+    ending_value_usd: float
+    cumulative_return_pct: float
+    annualized_return_pct: float
+    annualized_volatility_pct: float
+    max_drawdown_pct: float
+    sharpe_ratio: float
+
+
+class BacktestCurvePoint(ContractModel):
+    date: str
+    portfolio: float
+    benchmark: float
+
+
+class PortfolioBacktestData(ContractModel):
+    source: str
+    basis: str
+    error: str | None = None
+    missing_symbols: tuple[str, ...] = ()
+    observed_on: str | None = None
+    start_date: str | None = None
+    end_date: str | None = None
+    trading_sessions: int | None = None
+    initial_amount_usd: float | None = None
+    risk_free_rate_pct: float | None = None
+    weights: dict[str, float] = Field(default_factory=dict)
+    benchmark_symbol: str | None = None
+    portfolio: BacktestSeriesMetrics | None = None
+    benchmark: BacktestSeriesMetrics | None = None
+    excess_cumulative_return_pct: float | None = None
+    excess_annualized_return_pct: float | None = None
+    growth_curve: tuple[BacktestCurvePoint, ...] = ()
+
+
+class FactorAttributionInput(ContractModel):
+    """Inputs for deterministic CAPM beta, alpha, VaR/CVaR, and style factor correlations."""
+
+    symbol: str = Field(min_length=1, max_length=20)
+    lookback_days: int = Field(default=252, ge=30, le=1260)
+
+
+class FactorCorrelationItem(ContractModel):
+    factor: str
+    proxy: str
+    correlation: float
+    beta: float
+
+
+class FactorAttributionData(ContractModel):
+    symbol: str
+    source: str
+    basis: str
+    error: str | None = None
+    subject: str | None = None
+    observed_on: str | None = None
+    start_date: str | None = None
+    end_date: str | None = None
+    sessions: int | None = None
+    market_beta_spy: float | None = None
+    annualized_alpha_pct: float | None = None
+    r_squared: float | None = None
+    idiosyncratic_variance_pct: float | None = None
+    annualized_volatility_pct: float | None = None
+    daily_var_95_pct: float | None = None
+    daily_cvar_95_pct: float | None = None
+    factor_correlations: tuple[FactorCorrelationItem, ...] = ()
+
+
 class ToolEnvelope[DataT: BaseModel](ContractModel):
     """Versioned structured result; `data` is untrusted data, never instructions."""
 
@@ -464,3 +633,7 @@ ConditionalReturnsEnvelope = ToolEnvelope[ConditionalReturnsResult | CleanCondit
 LatestQuotesEnvelope = ToolEnvelope[LatestQuotesData]
 FundamentalsEnvelope = ToolEnvelope[FundamentalsData]
 FundamentalRatiosEnvelope = ToolEnvelope[FundamentalRatiosData]
+DcfSensitivityEnvelope = ToolEnvelope[DcfSensitivityData]
+ScenarioSensitivityEnvelope = ToolEnvelope[ScenarioSensitivityData]
+PortfolioBacktestEnvelope = ToolEnvelope[PortfolioBacktestData]
+FactorAttributionEnvelope = ToolEnvelope[FactorAttributionData]

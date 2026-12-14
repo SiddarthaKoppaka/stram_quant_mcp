@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from datetime import UTC, date, datetime, timedelta
 from typing import cast
 
 from pydantic import BaseModel, ValidationError
@@ -23,6 +24,13 @@ from stram_data.data_interface import (
     SeriesResult,
 )
 
+from stram_quant_mcp.analytics import (
+    FACTOR_PROXIES,
+    compute_dcf_sensitivity,
+    compute_factor_attribution,
+    compute_portfolio_backtest,
+    compute_scenario_sensitivity,
+)
 from stram_quant_mcp.clean_views import (
     clean_catalog,
     clean_conditional_returns,
@@ -38,7 +46,11 @@ from stram_quant_mcp.tool_models import (
     CatalogData,
     CatalogInput,
     ConditionalReturnsInput,
+    DcfSensitivityData,
+    DcfSensitivityInput,
     DerivedInput,
+    FactorAttributionData,
+    FactorAttributionInput,
     FundamentalRatiosData,
     FundamentalRatiosInput,
     FundamentalsData,
@@ -50,6 +62,10 @@ from stram_quant_mcp.tool_models import (
     LatestQuotesInput,
     LineageInput,
     PanelInput,
+    PortfolioBacktestData,
+    PortfolioBacktestInput,
+    ScenarioSensitivityData,
+    ScenarioSensitivityInput,
     SeriesInput,
 )
 from stram_quant_mcp.tool_registry import TOOLS_BY_NAME
@@ -137,6 +153,10 @@ class QuantToolAdapter:
             "quant_get_latest_quotes": self._latest_quotes,
             "quant_get_fundamentals": self._fundamentals,
             "quant_get_fundamental_ratios": self._fundamental_ratios,
+            "quant_dcf_sensitivity": self._dcf_sensitivity,
+            "quant_scenario_sensitivity": self._scenario_sensitivity,
+            "quant_portfolio_backtest": self._portfolio_backtest,
+            "quant_factor_attribution": self._factor_attribution,
         }
 
     async def _catalog(self, request: BaseModel, deadline: float) -> BaseModel:
@@ -230,6 +250,92 @@ class QuantToolAdapter:
                 "The Data Plane returned quote symbols that do not match the requested order."
             )
         return LatestQuotesData(quotes=quotes)
+
+    async def _dcf_sensitivity(self, request: BaseModel, _deadline: float) -> BaseModel:
+        req = cast(DcfSensitivityInput, request)
+        if req.wacc_pct <= req.terminal_growth_pct + 0.5:
+            raise ToolInputError("wacc_pct must be at least 0.5% above terminal_growth_pct.")
+        payload = compute_dcf_sensitivity(
+            symbol=req.symbol,
+            free_cash_flow_usd=req.free_cash_flow_usd,
+            market_cap_usd=req.market_cap_usd,
+            net_debt_usd=req.net_debt_usd,
+            shares_outstanding=req.shares_outstanding,
+            wacc_pct=req.wacc_pct,
+            terminal_growth_pct=req.terminal_growth_pct,
+            fcf_growth_pct=req.fcf_growth_pct,
+        )
+        return DcfSensitivityData.model_validate(payload)
+
+    async def _scenario_sensitivity(self, request: BaseModel, _deadline: float) -> BaseModel:
+        req = cast(ScenarioSensitivityInput, request)
+        payload = compute_scenario_sensitivity(
+            model=req.model,
+            entities=[e.model_dump(exclude_none=True) for e in req.entities],
+            shocks=list(req.shocks),
+            scenario_label=req.scenario_label,
+        )
+        return ScenarioSensitivityData.model_validate(payload)
+
+    async def _load_daily_closes(
+        self, symbols: list[str], start_date: date, end_date: date, deadline: float
+    ) -> dict[str, dict[date, float]]:
+        closes: dict[str, dict[date, float]] = {s: {} for s in symbols}
+        # Batch up to 10 series_keys per SeriesQuery (Data Interface limit).
+        for idx in range(0, len(symbols), 10):
+            batch = tuple(symbols[idx : idx + 10])
+            result = await self._gateway.get_series(
+                SeriesQuery(
+                    series_keys=batch,
+                    start_date=start_date,
+                    end_date=end_date,
+                    kinds=("market_bar",),
+                    limit=5000,
+                ),
+                deadline_seconds=deadline,
+            )
+            for obs in result.rows:
+                if obs.value is None or obs.observed_on is None:
+                    continue
+                val = float(obs.value)
+                if val <= 0:
+                    continue
+                sym = (obs.series_key or "").strip().upper()
+                if sym in closes:
+                    closes[sym][obs.observed_on] = val
+        return closes
+
+    async def _portfolio_backtest(self, request: BaseModel, deadline: float) -> BaseModel:
+        req = cast(PortfolioBacktestInput, request)
+        end = req.end_date or datetime.now(UTC).date()
+        if end <= req.start_date:
+            raise ToolInputError("end_date must be after start_date.")
+        norm_syms = [k.strip().upper() for k in req.weights]
+        bench = req.benchmark.strip().upper()
+        all_syms = list(dict.fromkeys([*norm_syms, bench]))
+        closes = await self._load_daily_closes(all_syms, req.start_date, end, deadline)
+        payload = compute_portfolio_backtest(
+            weights=req.weights,
+            closes_by_symbol=closes,
+            initial_amount_usd=req.initial_amount_usd,
+            benchmark=bench,
+            risk_free_rate_pct=req.risk_free_rate_pct,
+        )
+        return PortfolioBacktestData.model_validate(payload)
+
+    async def _factor_attribution(self, request: BaseModel, deadline: float) -> BaseModel:
+        req = cast(FactorAttributionInput, request)
+        sym = req.symbol.strip().upper()
+        end = datetime.now(UTC).date()
+        start = end - timedelta(days=int(req.lookback_days * 1.65) + 15)
+        all_syms = list(dict.fromkeys([sym, *(p[0] for p in FACTOR_PROXIES)]))
+        closes = await self._load_daily_closes(all_syms, start, end, deadline)
+        payload = compute_factor_attribution(
+            symbol=sym,
+            closes_by_symbol=closes,
+            lookback_days=req.lookback_days,
+        )
+        return FactorAttributionData.model_validate(payload)
 
 
 def _panel_query(request: PanelInput) -> PanelQuery:

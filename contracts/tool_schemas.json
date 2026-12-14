@@ -5870,6 +5870,1318 @@
       },
       "schemaHash": "a11d0031d3981e33248ff34fe40f7781979a3c1b97a6156a3539563a4080b4de",
       "scope": "quant:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Compute a deterministic 5-year Reverse DCF and 5x5 WACC vs terminal-growth matrix.\n\nUse when: valuation analysis needs the 5-year FCF growth rate implied by current enterprise value or an arithmetic sensitivity grid across discount and terminal-growth rates.\nDo not use for: price targets, buy/sell recommendations, or fetching raw financials (use quant_get_fundamentals first).\nInputs: symbol; free_cash_flow_usd (>0); market_cap_usd (>0); optional net_debt_usd, shares_outstanding, wacc_pct (4-25, default 9), terminal_growth_pct (0-8, default 3), and fcf_growth_pct (-30 to 80).\nReturns: implied_5y_fcf_cagr_pct, base_implied_equity_value_usd, optional base_implied_share_price_usd, and a 5x5 WACC x terminal-growth sensitivity matrix.\nRead-only and idempotent; safe to call again.\n\nFailures return isError=true and _meta['io.stram/error'] with code, category, retryable, reason and next_action:\n- invalid_request: an argument is wrong; the reason names the field. Fix it. Not retryable.\n- access_denied: the token lacks this tool's scope. Not retryable; ask the administrator.\n- unavailable: the Data Plane is down or paused. Retryable with backoff; honour retry_after_seconds.\n- overloaded: capacity or rate limit reached. Retryable after retry_after_seconds.\n- deadline_exceeded: too slow. Retry once with a narrower range or fewer series.\n- data_plane_error, service_credentials_rejected, data_plane_forbidden: a server-side fault. Not retryable; report the request_id.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Inputs for deterministic 5-year Reverse DCF & WACC/terminal-growth sensitivity.",
+        "properties": {
+          "fcf_growth_pct": {
+            "anyOf": [
+              {
+                "maximum": 80.0,
+                "minimum": -30.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fcf Growth Pct"
+          },
+          "free_cash_flow_usd": {
+            "exclusiveMinimum": 0,
+            "title": "Free Cash Flow Usd",
+            "type": "number"
+          },
+          "market_cap_usd": {
+            "exclusiveMinimum": 0,
+            "title": "Market Cap Usd",
+            "type": "number"
+          },
+          "net_debt_usd": {
+            "default": 0.0,
+            "title": "Net Debt Usd",
+            "type": "number"
+          },
+          "shares_outstanding": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Shares Outstanding"
+          },
+          "symbol": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          },
+          "terminal_growth_pct": {
+            "default": 3.0,
+            "maximum": 8.0,
+            "minimum": 0.0,
+            "title": "Terminal Growth Pct",
+            "type": "number"
+          },
+          "wacc_pct": {
+            "default": 9.0,
+            "maximum": 25.0,
+            "minimum": 4.0,
+            "title": "Wacc Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "symbol",
+          "free_cash_flow_usd",
+          "market_cap_usd"
+        ],
+        "title": "DcfSensitivityInput",
+        "type": "object"
+      },
+      "name": "quant_dcf_sensitivity",
+      "outputSchema": {
+        "$defs": {
+          "DcfMatrixRow": {
+            "additionalProperties": false,
+            "properties": {
+              "cells": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Cells",
+                "type": "array"
+              },
+              "label": {
+                "title": "Label",
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "cells"
+            ],
+            "title": "DcfMatrixRow",
+            "type": "object"
+          },
+          "DcfSensitivityData": {
+            "additionalProperties": false,
+            "properties": {
+              "base_implied_equity_value_usd": {
+                "title": "Base Implied Equity Value Usd",
+                "type": "number"
+              },
+              "base_implied_share_price_usd": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Base Implied Share Price Usd"
+              },
+              "basis": {
+                "title": "Basis",
+                "type": "string"
+              },
+              "implied_5y_fcf_cagr_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Implied 5Y Fcf Cagr Pct"
+              },
+              "inputs": {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "title": "Inputs",
+                "type": "object"
+              },
+              "observed_on": {
+                "title": "Observed On",
+                "type": "string"
+              },
+              "sensitivity_matrix": {
+                "$ref": "#/$defs/DcfSensitivityMatrix"
+              },
+              "subject": {
+                "title": "Subject",
+                "type": "string"
+              },
+              "symbol": {
+                "title": "Symbol",
+                "type": "string"
+              }
+            },
+            "required": [
+              "symbol",
+              "subject",
+              "observed_on",
+              "basis",
+              "inputs",
+              "implied_5y_fcf_cagr_pct",
+              "base_implied_equity_value_usd",
+              "base_implied_share_price_usd",
+              "sensitivity_matrix"
+            ],
+            "title": "DcfSensitivityData",
+            "type": "object"
+          },
+          "DcfSensitivityMatrix": {
+            "additionalProperties": false,
+            "properties": {
+              "base_col": {
+                "title": "Base Col",
+                "type": "integer"
+              },
+              "base_row": {
+                "title": "Base Row",
+                "type": "integer"
+              },
+              "col_label": {
+                "title": "Col Label",
+                "type": "string"
+              },
+              "cols": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Cols",
+                "type": "array"
+              },
+              "row_label": {
+                "title": "Row Label",
+                "type": "string"
+              },
+              "rows": {
+                "items": {
+                  "$ref": "#/$defs/DcfMatrixRow"
+                },
+                "title": "Rows",
+                "type": "array"
+              }
+            },
+            "required": [
+              "row_label",
+              "col_label",
+              "cols",
+              "rows",
+              "base_row",
+              "base_col"
+            ],
+            "title": "DcfSensitivityMatrix",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/DcfSensitivityData"
+          },
+          "interface_version": {
+            "title": "Interface Version",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "stram_data_version": {
+            "title": "Stram Data Version",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tool_version",
+          "stram_data_version",
+          "interface_version",
+          "policy_version",
+          "request_id",
+          "data"
+        ],
+        "title": "ToolEnvelope[DcfSensitivityData]",
+        "type": "object"
+      },
+      "schemaHash": "c4487c7778989e6b00532c0f922a4bb32a372ba1717439622335bf371b29e64f",
+      "scope": "quant:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Run a deterministic financial sensitivity calculation across up to 12 companies.\n\nUse when: scenario analysis needs exact first-order revenue shock, margin bps, floating-rate debt, or FX translation sensitivity arithmetic from verified filing inputs.\nDo not use for: forecasts, equilibrium modeling, or fetching company disclosures.\nInputs: model (weighted_revenue_shock, margin_sensitivity, rate_debt_sensitivity, or fx_revenue_sensitivity); entities (1-12 objects with symbol and relevant exposure/revenue/debt fields); shocks (1-6 numbers); optional scenario_label.\nReturns: exact formula, unit, column labels, per-entity impact rows, numeric matrix, and explicit modeling assumptions.\nRead-only and idempotent; safe to call again.\n\nFailures return isError=true and _meta['io.stram/error'] with code, category, retryable, reason and next_action:\n- invalid_request: an argument is wrong; the reason names the field. Fix it. Not retryable.\n- access_denied: the token lacks this tool's scope. Not retryable; ask the administrator.\n- unavailable: the Data Plane is down or paused. Retryable with backoff; honour retry_after_seconds.\n- overloaded: capacity or rate limit reached. Retryable after retry_after_seconds.\n- deadline_exceeded: too slow. Retry once with a narrower range or fewer series.\n- data_plane_error, service_credentials_rejected, data_plane_forbidden: a server-side fault. Not retryable; report the request_id.",
+      "inputSchema": {
+        "$defs": {
+          "ScenarioEntityInput": {
+            "additionalProperties": false,
+            "properties": {
+              "evidence_ref": {
+                "anyOf": [
+                  {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Evidence Ref"
+              },
+              "exposure_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Exposure Pct"
+              },
+              "floating_debt_usd": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Floating Debt Usd"
+              },
+              "revenue_usd": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Revenue Usd"
+              },
+              "symbol": {
+                "maxLength": 20,
+                "minLength": 1,
+                "title": "Symbol",
+                "type": "string"
+              }
+            },
+            "required": [
+              "symbol"
+            ],
+            "title": "ScenarioEntityInput",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Inputs for deterministic multi-model financial sensitivity analysis.",
+        "properties": {
+          "entities": {
+            "items": {
+              "$ref": "#/$defs/ScenarioEntityInput"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Entities",
+            "type": "array"
+          },
+          "model": {
+            "enum": [
+              "weighted_revenue_shock",
+              "margin_sensitivity",
+              "rate_debt_sensitivity",
+              "fx_revenue_sensitivity"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "scenario_label": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Scenario Label",
+            "type": "string"
+          },
+          "shocks": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Shocks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model",
+          "entities",
+          "shocks"
+        ],
+        "title": "ScenarioSensitivityInput",
+        "type": "object"
+      },
+      "name": "quant_scenario_sensitivity",
+      "outputSchema": {
+        "$defs": {
+          "ScenarioEntityResult": {
+            "additionalProperties": false,
+            "properties": {
+              "evidence_ref": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Evidence Ref"
+              },
+              "exposure_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Exposure Pct"
+              },
+              "floating_debt_usd": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Floating Debt Usd"
+              },
+              "fx_exposure_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Fx Exposure Pct"
+              },
+              "impacts_pct": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "type": "number"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Impacts Pct"
+              },
+              "impacts_usd": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "type": "number"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Impacts Usd"
+              },
+              "revenue_usd": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Revenue Usd"
+              },
+              "symbol": {
+                "title": "Symbol",
+                "type": "string"
+              }
+            },
+            "required": [
+              "symbol"
+            ],
+            "title": "ScenarioEntityResult",
+            "type": "object"
+          },
+          "ScenarioSensitivityData": {
+            "additionalProperties": false,
+            "properties": {
+              "as_of": {
+                "title": "As Of",
+                "type": "string"
+              },
+              "assumptions": {
+                "title": "Assumptions",
+                "type": "string"
+              },
+              "columns": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Columns",
+                "type": "array"
+              },
+              "formula": {
+                "title": "Formula",
+                "type": "string"
+              },
+              "matrix": {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "title": "Matrix",
+                "type": "array"
+              },
+              "model": {
+                "title": "Model",
+                "type": "string"
+              },
+              "rows": {
+                "items": {
+                  "$ref": "#/$defs/ScenarioEntityResult"
+                },
+                "title": "Rows",
+                "type": "array"
+              },
+              "scenario_label": {
+                "title": "Scenario Label",
+                "type": "string"
+              },
+              "shocks": {
+                "items": {
+                  "type": "number"
+                },
+                "title": "Shocks",
+                "type": "array"
+              },
+              "source": {
+                "title": "Source",
+                "type": "string"
+              },
+              "unit": {
+                "title": "Unit",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "as_of",
+              "model",
+              "scenario_label",
+              "formula",
+              "unit",
+              "shocks",
+              "columns",
+              "rows",
+              "matrix",
+              "assumptions"
+            ],
+            "title": "ScenarioSensitivityData",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/ScenarioSensitivityData"
+          },
+          "interface_version": {
+            "title": "Interface Version",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "stram_data_version": {
+            "title": "Stram Data Version",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tool_version",
+          "stram_data_version",
+          "interface_version",
+          "policy_version",
+          "request_id",
+          "data"
+        ],
+        "title": "ToolEnvelope[ScenarioSensitivityData]",
+        "type": "object"
+      },
+      "schemaHash": "a4d83f13cb9f90d95226d74dd9c738b47ce0ce020c61ea2788de534718f5548e",
+      "scope": "quant:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Backtest a buy-and-hold weighted portfolio against a benchmark from stored daily closes.\n\nUse when: a question asks for historical portfolio performance, cumulative/annualized return, volatility, max drawdown, Sharpe ratio, or a growth curve vs SPY.\nDo not use for: rebalanced strategies, dividend-reinvested total return, or forward return forecasts.\nInputs: weights (1-15 ticker-to-weight entries); start_date (YYYY-MM-DD); optional end_date, initial_amount_usd (default 10000), benchmark (default SPY), risk_free_rate_pct (default 4.0).\nReturns: portfolio and benchmark return/risk metrics, excess returns, and a downsampled growth_curve for chart plotting.\nRead-only and idempotent; safe to call again.\n\nFailures return isError=true and _meta['io.stram/error'] with code, category, retryable, reason and next_action:\n- invalid_request: an argument is wrong; the reason names the field. Fix it. Not retryable.\n- access_denied: the token lacks this tool's scope. Not retryable; ask the administrator.\n- unavailable: the Data Plane is down or paused. Retryable with backoff; honour retry_after_seconds.\n- overloaded: capacity or rate limit reached. Retryable after retry_after_seconds.\n- deadline_exceeded: too slow. Retry once with a narrower range or fewer series.\n- data_plane_error, service_credentials_rejected, data_plane_forbidden: a server-side fault. Not retryable; report the request_id.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Inputs for deterministic buy-and-hold portfolio backtest against a benchmark.",
+        "properties": {
+          "benchmark": {
+            "default": "SPY",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Benchmark",
+            "type": "string"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "End Date"
+          },
+          "initial_amount_usd": {
+            "default": 10000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000,
+            "title": "Initial Amount Usd",
+            "type": "number"
+          },
+          "risk_free_rate_pct": {
+            "default": 4.0,
+            "maximum": 25.0,
+            "minimum": 0.0,
+            "title": "Risk Free Rate Pct",
+            "type": "number"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 15,
+            "minProperties": 1,
+            "title": "Weights",
+            "type": "object"
+          }
+        },
+        "required": [
+          "weights",
+          "start_date"
+        ],
+        "title": "PortfolioBacktestInput",
+        "type": "object"
+      },
+      "name": "quant_portfolio_backtest",
+      "outputSchema": {
+        "$defs": {
+          "BacktestCurvePoint": {
+            "additionalProperties": false,
+            "properties": {
+              "benchmark": {
+                "title": "Benchmark",
+                "type": "number"
+              },
+              "date": {
+                "title": "Date",
+                "type": "string"
+              },
+              "portfolio": {
+                "title": "Portfolio",
+                "type": "number"
+              }
+            },
+            "required": [
+              "date",
+              "portfolio",
+              "benchmark"
+            ],
+            "title": "BacktestCurvePoint",
+            "type": "object"
+          },
+          "BacktestSeriesMetrics": {
+            "additionalProperties": false,
+            "properties": {
+              "annualized_return_pct": {
+                "title": "Annualized Return Pct",
+                "type": "number"
+              },
+              "annualized_volatility_pct": {
+                "title": "Annualized Volatility Pct",
+                "type": "number"
+              },
+              "cumulative_return_pct": {
+                "title": "Cumulative Return Pct",
+                "type": "number"
+              },
+              "ending_value_usd": {
+                "title": "Ending Value Usd",
+                "type": "number"
+              },
+              "initial_value_usd": {
+                "title": "Initial Value Usd",
+                "type": "number"
+              },
+              "max_drawdown_pct": {
+                "title": "Max Drawdown Pct",
+                "type": "number"
+              },
+              "observed_on": {
+                "title": "Observed On",
+                "type": "string"
+              },
+              "sharpe_ratio": {
+                "title": "Sharpe Ratio",
+                "type": "number"
+              },
+              "subject": {
+                "title": "Subject",
+                "type": "string"
+              }
+            },
+            "required": [
+              "subject",
+              "observed_on",
+              "initial_value_usd",
+              "ending_value_usd",
+              "cumulative_return_pct",
+              "annualized_return_pct",
+              "annualized_volatility_pct",
+              "max_drawdown_pct",
+              "sharpe_ratio"
+            ],
+            "title": "BacktestSeriesMetrics",
+            "type": "object"
+          },
+          "PortfolioBacktestData": {
+            "additionalProperties": false,
+            "properties": {
+              "basis": {
+                "title": "Basis",
+                "type": "string"
+              },
+              "benchmark": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/BacktestSeriesMetrics"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "benchmark_symbol": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Benchmark Symbol"
+              },
+              "end_date": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "End Date"
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Error"
+              },
+              "excess_annualized_return_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Excess Annualized Return Pct"
+              },
+              "excess_cumulative_return_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Excess Cumulative Return Pct"
+              },
+              "growth_curve": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/BacktestCurvePoint"
+                },
+                "title": "Growth Curve",
+                "type": "array"
+              },
+              "initial_amount_usd": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Initial Amount Usd"
+              },
+              "missing_symbols": {
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "title": "Missing Symbols",
+                "type": "array"
+              },
+              "observed_on": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Observed On"
+              },
+              "portfolio": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/BacktestSeriesMetrics"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "risk_free_rate_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Risk Free Rate Pct"
+              },
+              "source": {
+                "title": "Source",
+                "type": "string"
+              },
+              "start_date": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Start Date"
+              },
+              "trading_sessions": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Trading Sessions"
+              },
+              "weights": {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "title": "Weights",
+                "type": "object"
+              }
+            },
+            "required": [
+              "source",
+              "basis"
+            ],
+            "title": "PortfolioBacktestData",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/PortfolioBacktestData"
+          },
+          "interface_version": {
+            "title": "Interface Version",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "stram_data_version": {
+            "title": "Stram Data Version",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tool_version",
+          "stram_data_version",
+          "interface_version",
+          "policy_version",
+          "request_id",
+          "data"
+        ],
+        "title": "ToolEnvelope[PortfolioBacktestData]",
+        "type": "object"
+      },
+      "schemaHash": "eb3eba03e901286b1edd4cf776021798058c204092cbb6f0612cc011aa9f53ba",
+      "scope": "quant:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Compute OLS market beta, alpha, R-squared, VaR/CVaR, and style factor correlations.\n\nUse when: risk or factor analysis needs historical market beta vs SPY, idiosyncratic variance, tail risk (95% daily VaR/CVaR), and correlations to QQQ, IWM, QUAL, MTUM, and VLUE.\nDo not use for: forward risk forecasts or live intraday quotes.\nInputs: symbol (one uppercase ticker); optional lookback_days (30-1260, default 252).\nReturns: market_beta_spy, annualized_alpha_pct, r_squared, annualized_volatility_pct, daily_var_95_pct, daily_cvar_95_pct, and style factor_correlations.\nRead-only and idempotent; safe to call again.\n\nFailures return isError=true and _meta['io.stram/error'] with code, category, retryable, reason and next_action:\n- invalid_request: an argument is wrong; the reason names the field. Fix it. Not retryable.\n- access_denied: the token lacks this tool's scope. Not retryable; ask the administrator.\n- unavailable: the Data Plane is down or paused. Retryable with backoff; honour retry_after_seconds.\n- overloaded: capacity or rate limit reached. Retryable after retry_after_seconds.\n- deadline_exceeded: too slow. Retry once with a narrower range or fewer series.\n- data_plane_error, service_credentials_rejected, data_plane_forbidden: a server-side fault. Not retryable; report the request_id.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Inputs for deterministic CAPM beta, alpha, VaR/CVaR, and style factor correlations.",
+        "properties": {
+          "lookback_days": {
+            "default": 252,
+            "maximum": 1260,
+            "minimum": 30,
+            "title": "Lookback Days",
+            "type": "integer"
+          },
+          "symbol": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol"
+        ],
+        "title": "FactorAttributionInput",
+        "type": "object"
+      },
+      "name": "quant_factor_attribution",
+      "outputSchema": {
+        "$defs": {
+          "FactorAttributionData": {
+            "additionalProperties": false,
+            "properties": {
+              "annualized_alpha_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Annualized Alpha Pct"
+              },
+              "annualized_volatility_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Annualized Volatility Pct"
+              },
+              "basis": {
+                "title": "Basis",
+                "type": "string"
+              },
+              "daily_cvar_95_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Daily Cvar 95 Pct"
+              },
+              "daily_var_95_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Daily Var 95 Pct"
+              },
+              "end_date": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "End Date"
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Error"
+              },
+              "factor_correlations": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/FactorCorrelationItem"
+                },
+                "title": "Factor Correlations",
+                "type": "array"
+              },
+              "idiosyncratic_variance_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Idiosyncratic Variance Pct"
+              },
+              "market_beta_spy": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Market Beta Spy"
+              },
+              "observed_on": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Observed On"
+              },
+              "r_squared": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "R Squared"
+              },
+              "sessions": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sessions"
+              },
+              "source": {
+                "title": "Source",
+                "type": "string"
+              },
+              "start_date": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Start Date"
+              },
+              "subject": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Subject"
+              },
+              "symbol": {
+                "title": "Symbol",
+                "type": "string"
+              }
+            },
+            "required": [
+              "symbol",
+              "source",
+              "basis"
+            ],
+            "title": "FactorAttributionData",
+            "type": "object"
+          },
+          "FactorCorrelationItem": {
+            "additionalProperties": false,
+            "properties": {
+              "beta": {
+                "title": "Beta",
+                "type": "number"
+              },
+              "correlation": {
+                "title": "Correlation",
+                "type": "number"
+              },
+              "factor": {
+                "title": "Factor",
+                "type": "string"
+              },
+              "proxy": {
+                "title": "Proxy",
+                "type": "string"
+              }
+            },
+            "required": [
+              "factor",
+              "proxy",
+              "correlation",
+              "beta"
+            ],
+            "title": "FactorCorrelationItem",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/FactorAttributionData"
+          },
+          "interface_version": {
+            "title": "Interface Version",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "stram_data_version": {
+            "title": "Stram Data Version",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tool_version",
+          "stram_data_version",
+          "interface_version",
+          "policy_version",
+          "request_id",
+          "data"
+        ],
+        "title": "ToolEnvelope[FactorAttributionData]",
+        "type": "object"
+      },
+      "schemaHash": "1c4de062185a246ee4df63a25a19e8dea806bbfae9498d1e1f93504aa135a9bf",
+      "scope": "quant:read"
     }
   ]
 }
