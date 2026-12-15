@@ -450,6 +450,7 @@ class DcfSensitivityInput(ContractModel):
     wacc_pct: float = Field(default=9.0, ge=4.0, le=25.0)
     terminal_growth_pct: float = Field(default=3.0, ge=0.0, le=8.0)
     fcf_growth_pct: float | None = Field(default=None, ge=-30.0, le=80.0)
+    as_of: date | None = None
 
 
 class DcfMatrixRow(ContractModel):
@@ -498,6 +499,7 @@ class ScenarioSensitivityInput(ContractModel):
     entities: tuple[ScenarioEntityInput, ...] = Field(min_length=1, max_length=12)
     shocks: tuple[float, ...] = Field(min_length=1, max_length=6)
     scenario_label: str = Field(default="", max_length=120)
+    as_of: date | None = None
 
 
 class ScenarioEntityResult(ContractModel):
@@ -579,6 +581,7 @@ class FactorAttributionInput(ContractModel):
 
     symbol: str = Field(min_length=1, max_length=20)
     lookback_days: int = Field(default=252, ge=30, le=1260)
+    as_of: date | None = None
 
 
 class FactorCorrelationItem(ContractModel):
@@ -614,6 +617,7 @@ class PriceReturnsInput(ContractModel):
     symbols: tuple[str, ...] = Field(min_length=1, max_length=10)
     amount_usd: float | None = Field(default=None, gt=0, le=1_000_000_000)
     projection_years: int | None = Field(default=None, ge=1, le=10)
+    as_of: date | None = None
 
 
 class MeasuredAmount(ContractModel):
@@ -686,6 +690,7 @@ class PriceRelationshipsInput(ContractModel):
     """Inputs for 1Y/3M correlation, pairwise/SPY beta, next-day lag, and big-day co-moves."""
 
     symbols: tuple[str, ...] = Field(min_length=2, max_length=8)
+    as_of: date | None = None
 
 
 class SymbolVolatilityRow(ContractModel):
@@ -737,6 +742,7 @@ class SeriesLatestInput(ContractModel):
 
     series_keys: tuple[str, ...] = Field(min_length=1, max_length=8)
     observations: int = Field(default=6, ge=1, le=24)
+    as_of: date | None = None
 
 
 class SeriesPointItem(ContractModel):

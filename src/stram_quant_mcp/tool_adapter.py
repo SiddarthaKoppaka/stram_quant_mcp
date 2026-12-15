@@ -279,6 +279,7 @@ class QuantToolAdapter:
             wacc_pct=req.wacc_pct,
             terminal_growth_pct=req.terminal_growth_pct,
             fcf_growth_pct=req.fcf_growth_pct,
+            as_of=req.as_of,
         )
         return DcfSensitivityData.model_validate(payload)
 
@@ -289,11 +290,18 @@ class QuantToolAdapter:
             entities=[e.model_dump(exclude_none=True) for e in req.entities],
             shocks=list(req.shocks),
             scenario_label=req.scenario_label,
+            as_of=req.as_of,
         )
         return ScenarioSensitivityData.model_validate(payload)
 
     async def _load_daily_closes(
-        self, symbols: list[str], start_date: date, end_date: date, deadline: float
+        self,
+        symbols: list[str],
+        start_date: date,
+        end_date: date,
+        deadline: float,
+        *,
+        as_of: date | None = None,
     ) -> dict[str, dict[date, float]]:
         closes: dict[str, dict[date, float]] = {s: {} for s in symbols}
         # Batch up to 10 series_keys per SeriesQuery (Data Interface limit).
@@ -304,6 +312,7 @@ class QuantToolAdapter:
                     series_keys=batch,
                     start_date=start_date,
                     end_date=end_date,
+                    as_of=as_of,
                     kinds=("market_bar",),
                     limit=5000,
                 ),
@@ -341,10 +350,10 @@ class QuantToolAdapter:
     async def _factor_attribution(self, request: BaseModel, deadline: float) -> BaseModel:
         req = cast(FactorAttributionInput, request)
         sym = req.symbol.strip().upper()
-        end = datetime.now(UTC).date()
+        end = req.as_of or datetime.now(UTC).date()
         start = end - timedelta(days=int(req.lookback_days * 1.65) + 15)
         all_syms = list(dict.fromkeys([sym, *(p[0] for p in FACTOR_PROXIES)]))
-        closes = await self._load_daily_closes(all_syms, start, end, deadline)
+        closes = await self._load_daily_closes(all_syms, start, end, deadline, as_of=req.as_of)
         payload = compute_factor_attribution(
             symbol=sym,
             closes_by_symbol=closes,
@@ -354,11 +363,11 @@ class QuantToolAdapter:
 
     async def _price_returns(self, request: BaseModel, deadline: float) -> BaseModel:
         req = cast(PriceReturnsInput, request)
-        end = datetime.now(UTC).date()
+        end = req.as_of or datetime.now(UTC).date()
         # Data Interface SeriesQuery caps each window at 1,830 days (~5 years).
         start = end - timedelta(days=1829)
         syms = [s.strip().upper() for s in req.symbols]
-        closes = await self._load_daily_closes(syms, start, end, deadline)
+        closes = await self._load_daily_closes(syms, start, end, deadline, as_of=req.as_of)
         payload = compute_price_returns(
             symbols=syms,
             closes_by_symbol=closes,
@@ -369,17 +378,17 @@ class QuantToolAdapter:
 
     async def _price_relationships(self, request: BaseModel, deadline: float) -> BaseModel:
         req = cast(PriceRelationshipsInput, request)
-        end = datetime.now(UTC).date()
+        end = req.as_of or datetime.now(UTC).date()
         start = end - timedelta(days=400)
         syms = [s.strip().upper() for s in req.symbols]
         all_syms = list(dict.fromkeys([*syms, "SPY"]))
-        closes = await self._load_daily_closes(all_syms, start, end, deadline)
+        closes = await self._load_daily_closes(all_syms, start, end, deadline, as_of=req.as_of)
         payload = compute_price_relationships(symbols=syms, closes_by_symbol=closes)
         return PriceRelationshipsData.model_validate(payload)
 
     async def _series_latest(self, request: BaseModel, deadline: float) -> BaseModel:
         req = cast(SeriesLatestInput, request)
-        end = datetime.now(UTC).date()
+        end = req.as_of or datetime.now(UTC).date()
         start = end - timedelta(days=400)
         requested: list[tuple[str, str]] = []
         seen: set[str] = set()
@@ -398,6 +407,7 @@ class QuantToolAdapter:
                     series_keys=(stored,),
                     start_date=start,
                     end_date=end,
+                    as_of=req.as_of,
                     limit=500,
                 ),
                 deadline_seconds=deadline,

@@ -90,10 +90,11 @@ def compute_dcf_sensitivity(  # noqa: PLR0913
     wacc_pct: float = 9.0,
     terminal_growth_pct: float = 3.0,
     fcf_growth_pct: float | None = None,
+    as_of: date | None = None,
 ) -> dict[str, Any]:
     """Compute Reverse DCF implied 5-year FCF CAGR and a 5x5 WACC x terminal-growth grid."""
     sym = symbol.strip().upper()
-    today = datetime.now(UTC).date()
+    today = as_of or datetime.now(UTC).date()
     current_ev = market_cap_usd + net_debt_usd
     wacc = wacc_pct / 100.0
     term_g = terminal_growth_pct / 100.0
@@ -158,9 +159,10 @@ def compute_scenario_sensitivity(
     entities: list[dict[str, Any]],
     shocks: list[float],
     scenario_label: str = "",
+    as_of: date | None = None,
 ) -> dict[str, Any]:
     """Run one deterministic financial sensitivity model across the supplied entities."""
-    today = datetime.now(UTC).date()
+    today = as_of or datetime.now(UTC).date()
     rows: list[dict[str, Any]] = []
     matrix: list[list[float]] = []
 

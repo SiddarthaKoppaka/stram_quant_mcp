@@ -5883,6 +5883,19 @@
         "additionalProperties": false,
         "description": "Inputs for deterministic 5-year Reverse DCF & WACC/terminal-growth sensitivity.",
         "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
           "fcf_growth_pct": {
             "anyOf": [
               {
@@ -6140,7 +6153,7 @@
         "title": "ToolEnvelope[DcfSensitivityData]",
         "type": "object"
       },
-      "schemaHash": "c4487c7778989e6b00532c0f922a4bb32a372ba1717439622335bf371b29e64f",
+      "schemaHash": "61680aaf851f8f18d6587a4bf5284b90d6278087cb556a7ee7e8ed21d494a2a9",
       "scope": "quant:read"
     },
     {
@@ -6222,6 +6235,19 @@
         "additionalProperties": false,
         "description": "Inputs for deterministic multi-model financial sensitivity analysis.",
         "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
           "entities": {
             "items": {
               "$ref": "#/$defs/ScenarioEntityInput"
@@ -6497,7 +6523,7 @@
         "title": "ToolEnvelope[ScenarioSensitivityData]",
         "type": "object"
       },
-      "schemaHash": "a4d83f13cb9f90d95226d74dd9c738b47ce0ce020c61ea2788de534718f5548e",
+      "schemaHash": "caeaf01d0547fb479f2e2d3e5ecbae46bb2219e318571a5aa9947a184e665598",
       "scope": "quant:read"
     },
     {
@@ -6894,6 +6920,19 @@
         "additionalProperties": false,
         "description": "Inputs for deterministic CAPM beta, alpha, VaR/CVaR, and style factor correlations.",
         "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
           "lookback_days": {
             "default": 252,
             "maximum": 1260,
@@ -7180,7 +7219,7 @@
         "title": "ToolEnvelope[FactorAttributionData]",
         "type": "object"
       },
-      "schemaHash": "1c4de062185a246ee4df63a25a19e8dea806bbfae9498d1e1f93504aa135a9bf",
+      "schemaHash": "a6871c7f394b790094f0a9f09863ee240742da76daeee68d4e4fb130245478f9",
       "scope": "quant:read"
     },
     {
@@ -7208,6 +7247,19 @@
             ],
             "default": null,
             "title": "Amount Usd"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
           },
           "projection_years": {
             "anyOf": [
@@ -7634,7 +7686,7 @@
         "title": "ToolEnvelope[PriceReturnsData]",
         "type": "object"
       },
-      "schemaHash": "b3e75578d60915c16bc19765d9220340453848a20bdab9f96fd436fbf0b72526",
+      "schemaHash": "72b07f64cea8c30c023145c86f023c8d8b55836f799d509262a35dd12a557f47",
       "scope": "quant:read"
     },
     {
@@ -7649,6 +7701,19 @@
         "additionalProperties": false,
         "description": "Inputs for 1Y/3M correlation, pairwise/SPY beta, next-day lag, and big-day co-moves.",
         "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
           "symbols": {
             "items": {
               "type": "string"
@@ -7964,7 +8029,7 @@
         "title": "ToolEnvelope[PriceRelationshipsData]",
         "type": "object"
       },
-      "schemaHash": "a54b7e91adb1b6e47fe741129348add0c1297f1e0f4efd434ee9497141df2b38",
+      "schemaHash": "cff2ab97be43b60d5b879225117fb93480241f04a62b8e5ab14478daaffee70f",
       "scope": "quant:read"
     },
     {
@@ -7979,6 +8044,19 @@
         "additionalProperties": false,
         "description": "Inputs for latest observations and prev/YoY changes of economic/rate series.",
         "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
           "observations": {
             "default": 6,
             "maximum": 24,
@@ -8281,7 +8359,7 @@
         "title": "ToolEnvelope[SeriesLatestData]",
         "type": "object"
       },
-      "schemaHash": "f1c077312f439bebee9c58771e1ac69ed6506f8c65c7ce18828df33418c7396f",
+      "schemaHash": "4c63919f82e392298340ba2541bddbf9257922dd2aefe9e6ad4ab5cb8871b6a1",
       "scope": "quant:read"
     }
   ]
